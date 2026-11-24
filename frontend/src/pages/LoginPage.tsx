@@ -139,7 +139,9 @@ export function LoginPage() {
 
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem('token', data.access_token || 'sesion-activa');
+        const token = data.access_token || 'sesion-activa';
+        localStorage.setItem('token', token);
+        localStorage.setItem('token_admin', token);
         window.location.href = '/admin/turnos';
         return;
       }
