@@ -68,6 +68,7 @@ def registrar_marca(
         .first()
     )
 
+<<<<<<< HEAD
     # 4. Determinar y validar el tipo de evento (ENTRADA o SALIDA)
     if tipo_evento == "ENTRADA":
         if ultimo_registro and ultimo_registro.tipo_evento == "ENTRADA":
@@ -93,6 +94,27 @@ def registrar_marca(
     # 5. Calcular el estado del marcaje[cite: 11]
     if evento_final == "ENTRADA":
         estado = _determinar_estado_entrada(db, timestamp_servidor.time())
+=======
+    tipo_evento = "SALIDA" if (ultima_marca and ultima_marca.tipo_evento == "ENTRADA") else "ENTRADA"
+
+    # 4. Evaluar puntualidad (ejemplo: turno 06:00 AM -> 05:58 AM es "A tiempo")
+    minutos_tardanza = 0
+    if tipo_evento == "ENTRADA":
+        hora_limite = time(6, 0)
+        # Normalizamos segundos para comparar contra el minuto exacto del límite
+        hora_marcaje = timestamp_servidor.time().replace(second=0, microsecond=0)
+
+        if hora_marcaje <= hora_limite:
+            estado = "A tiempo"
+        else:
+            estado = "Tardanza"
+            limite_dt = datetime.combine(timestamp_servidor.date(), hora_limite)
+            minutos_tardanza = max(
+                0, int((timestamp_servidor - limite_dt).total_seconds() // 60)
+            )
+
+        mensaje = f"Entrada Registrada - {estado}"
+>>>>>>> origin/main
     else:
         estado = "Completado"
 
@@ -110,7 +132,14 @@ def registrar_marca(
     return {
         "mensaje": f"{evento_final} registrada correctamente ({estado}).",
         "empleado_nombres": empleado.nombres,
+<<<<<<< HEAD
         "cargo": getattr(empleado, "cargo", None) or "Operador",
         "tipo_evento": nueva_asistencia.tipo_evento,
         "fecha_hora": nueva_asistencia.fecha_hora,
+=======
+        "cargo": empleado.cargo,
+        "tipo_evento": tipo_evento,
+        "fecha_hora": nueva_asistencia.fecha_hora,
+        "minutos_tardanza": minutos_tardanza
+>>>>>>> origin/main
     }

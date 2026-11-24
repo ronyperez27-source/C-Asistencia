@@ -38,3 +38,8 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Agent y Skills locales
+.agent/
+.agents/
+skills-lock.json
