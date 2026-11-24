@@ -17,7 +17,7 @@ app = FastAPI(title="Sistema de Asistencia - El Huamanguino")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origin_regex=".*",  # Permite localhost, IP local y túneles HTTPS de VS Code
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -1,0 +1,293 @@
+.admin-page {
+  min-height: 100vh;
+  background-color: #f3f5f8;
+  color: #1e293b;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* --- TOPBAR --- */
+.admin-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.95rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.admin-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.admin-brand-divider {
+  width: 1px;
+  height: 36px;
+  background-color: #e2e8f0;
+}
+
+.admin-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c2591b;
+}
+
+.admin-brand h1 {
+  margin: 0.12rem 0 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-top-kiosco,
+.btn-top-salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-top-kiosco {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-top-kiosco:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-top-salir {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.btn-top-salir:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+/* --- CONTENIDO PRINCIPAL --- */
+.admin-main {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  box-sizing: border-box;
+  flex: 1;
+}
+
+.admin-alerta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.9rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.alerta-ok {
+  background-color: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+.alerta-error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+/* --- TARJETAS DE TURNOS --- */
+.turnos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 920px) {
+  .turnos-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-topbar {
+    padding: 0.95rem 1.25rem;
+  }
+}
+
+.turno-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.75rem;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.turno-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.turno-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2591b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.turno-card-header h2 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.turno-divider {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.15rem 0 1.25rem;
+}
+
+.turno-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.turno-field-group label {
+  display: block;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.4rem;
+}
+
+.turno-field-group input {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.68rem 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  color-scheme: light;
+  outline: none;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.turno-field-group input:focus {
+  background-color: #ffffff;
+  border-color: #c2591b;
+}
+
+/* --- CAJA LÍMITE SIN PENALIZACIÓN --- */
+.limite-box {
+  margin-top: 1.25rem;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  text-align: center;
+}
+
+.limite-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.limite-hora {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #c2591b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- BOTÓN GUARDAR --- */
+.btn-guardar-turno {
+  margin-top: 1.25rem;
+  width: 100%;
+  padding: 0.82rem 1rem;
+  background-color: #c2591b;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-guardar-turno:hover {
+  background-color: #a94b14;
+}
+
+.btn-guardar-turno:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* --- FOOTER --- */
+.admin-footer {
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 1rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
