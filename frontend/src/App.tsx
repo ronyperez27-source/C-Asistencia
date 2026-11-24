@@ -4,6 +4,7 @@ import MarcajeKiosco from './pages/MarcajeKiosco';
 import AdminTurnosPage from './pages/AdminTurnosPage';
 import AdminEmpleadosPage from './pages/AdminEmpleadosPage';
 import AdminPlanillaPage from './pages/AdminPlanillaPage';
+import { AdminNavbar } from './components/AdminNavbar';
 
 function RutaProtegida({ children }: { children: ReactNode }) {
   const autenticado = Boolean(
@@ -17,7 +18,12 @@ function RutaProtegida({ children }: { children: ReactNode }) {
   }, [autenticado]);
 
   if (!autenticado) return null;
-  return <>{children}</>;
+  return (
+    <>
+      <AdminNavbar />
+      {children}
+    </>
+  );
 }
 
 function App() {

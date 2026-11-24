@@ -196,32 +196,6 @@ export default function AdminTurnosPage() {
 
   return (
     <div className="admin-page">
-      <header className="admin-topbar">
-        <div className="admin-brand">
-          <img
-            src="/logo-huamanguino.png"
-            alt="El Huamanguino"
-            className="admin-logo"
-          />
-          <div className="admin-brand-divider" />
-          <div>
-            <span className="admin-eyebrow">EESS • PANEL DE ADMINISTRACIÓN</span>
-            <h1>Configuración de Turnos y Tolerancia de Puntualidad</h1>
-          </div>
-        </div>
-
-        <div className="admin-actions">
-          <a href="/marcaje" className="btn-top-kiosco">
-            <IconosAdmin.Kiosco />
-            <span>Ir a Kiosco</span>
-          </a>
-          <button type="button" onClick={cerrarSesion} className="btn-top-salir">
-            <IconosAdmin.Salir />
-            <span>Cerrar Sesión</span>
-          </button>
-        </div>
-      </header>
-
       <main className="admin-main">
         {alerta && (
           <div className={`admin-alerta ${alerta.tipo === 'ok' ? 'alerta-ok' : 'alerta-error'}`}>

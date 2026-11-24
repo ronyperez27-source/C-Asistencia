@@ -7,7 +7,7 @@ from app.repositories.empleado_repository import SQLServerEmpleadoRepository
 from app.services.empleado_service import EmpleadoService
 from app.schemas.empleado import EmpleadoCreate, EmpleadoResponse, EmpleadoUpdate
 
-router = APIRouter(prefix="/empleados", tags=["Empleados"])
+router = APIRouter(prefix="/api/v1/empleados", tags=["Empleados"])
 
 
 def get_empleado_service(db: Session = Depends(get_db)) -> EmpleadoService:

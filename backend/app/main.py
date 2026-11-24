@@ -28,7 +28,7 @@ app.include_router(auth_router.router, prefix="/api/v1")
 app.include_router(empleados_router)
 app.include_router(asistencia_router)  # <-- Registrar router
 app.include_router(turnos_router)
-app.include_router(planilla_router)
+app.include_router(planilla_router, prefix="/api/v1")
 
 @app.get("/")
 def inicio():

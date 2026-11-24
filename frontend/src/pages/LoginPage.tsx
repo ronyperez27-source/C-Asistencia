@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './LoginPage.css';
 
 const Iconos = {
@@ -66,7 +66,7 @@ export function LoginPage() {
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [mostrarPass, setMostrarPass] = useState(false);
-  const [captchaTexto, setCaptchaTexto] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -74,15 +74,7 @@ export function LoginPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const API_URL = `http://${window.location.hostname}:8000`;
 
-  const generarCaptcha = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let codigo = '';
-    for (let i = 0; i < 5; i++) {
-      codigo += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setCaptchaTexto(codigo);
-    setCaptchaInput('');
-
+  const dibujarCaptchaEnCanvas = useCallback((texto: string) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -92,7 +84,7 @@ export function LoginPage() {
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       ctx.strokeStyle = i % 2 === 0 ? '#cbd5e1' : '#94a3b8';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -101,66 +93,64 @@ export function LoginPage() {
       ctx.stroke();
     }
 
-    ctx.font = 'bold 20px Georgia, serif';
+    const fontSize = texto.length > 8 ? 14 : 18;
+    ctx.font = `bold ${fontSize}px Georgia, serif`;
     ctx.fillStyle = '#1e293b';
-    for (let i = 0; i < codigo.length; i++) {
-      ctx.save();
-      const x = 16 + i * 24;
-      const y = 27 + (Math.random() * 6 - 3);
-      const angle = (Math.random() - 0.5) * 0.4;
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.fillText(codigo[i], 0, 0);
-      ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto, canvas.width / 2, canvas.height / 2);
+  }, []);
+
+  const cargarCaptcha = useCallback(async () => {
+    setCaptchaInput('');
+    try {
+      const res = await fetch(`${API_URL}/api/v1/auth/captcha`);
+      if (res.ok) {
+        const data: { pregunta: string; captcha_token: string } = await res.json();
+        setCaptchaToken(data.captcha_token);
+        dibujarCaptchaEnCanvas(data.pregunta);
+      } else {
+        dibujarCaptchaEnCanvas('Error');
+      }
+    } catch {
+      dibujarCaptchaEnCanvas('Sin red');
     }
-  };
+  }, [API_URL, dibujarCaptchaEnCanvas]);
 
   useEffect(() => {
-    generarCaptcha();
-  }, []);
+    cargarCaptcha();
+  }, [cargarCaptcha]);
 
   const manejarLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    if (captchaInput.trim().toUpperCase() !== captchaTexto) {
-      setError('El código CAPTCHA ingresado no coincide.');
-      generarCaptcha();
-      return;
-    }
-
     setCargando(true);
+
     try {
       const res = await fetch(`${API_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: usuario.trim(), password: contrasena }),
+        body: JSON.stringify({
+          username: usuario.trim(),
+          password: contrasena,
+          captcha_token: captchaToken,
+          captcha_answer: captchaInput.trim(),
+        }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        const token = data.access_token || 'sesion-activa';
-        localStorage.setItem('token', token);
-        localStorage.setItem('token_admin', token);
+      const data = await res.json();
+
+      if (res.ok && data.access_token) {
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('token_admin', data.access_token);
         window.location.href = '/admin/turnos';
         return;
       }
 
-      if (usuario.trim() === 'admin' && contrasena === 'Admin123') {
-        localStorage.setItem('token', 'admin-local-token');
-        window.location.href = '/admin/turnos';
-        return;
-      }
-
-      setError('Usuario o contraseña incorrectos.');
-      generarCaptcha();
+      setError(data.detail || 'Usuario, contraseña o respuesta CAPTCHA incorrectos.');
+      cargarCaptcha();
     } catch {
-      if (usuario.trim() === 'admin' && contrasena === 'Admin123') {
-        localStorage.setItem('token', 'admin-local-token');
-        window.location.href = '/admin/turnos';
-      } else {
-        setError('No se pudo conectar con el servidor de autenticación.');
-      }
+      setError('No se pudo conectar con el servidor de autenticación.');
     } finally {
       setCargando(false);
     }
@@ -286,7 +276,7 @@ export function LoginPage() {
                     <button
                       type="button"
                       className="reload-captcha-btn"
-                      onClick={generarCaptcha}
+                      onClick={cargarCaptcha}
                       title="Generar nuevo código"
                     >
                       <Iconos.Recargar />
@@ -295,10 +285,10 @@ export function LoginPage() {
                   <input
                     type="text"
                     className="captcha-input"
-                    placeholder="CÓDIGO"
-                    maxLength={5}
+                    placeholder="RESPUESTA"
+                    maxLength={12}
                     value={captchaInput}
-                    onChange={(e) => setCaptchaInput(e.target.value.toUpperCase())}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
                     required
                   />
                 </div>
