@@ -111,13 +111,23 @@ export default function MarcajeKiosco() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setMensaje({
           tipo: 'ok',
           texto: `${data.empleado_nombres} (${data.cargo}) — ${data.mensaje}`,
         });
         setDniManual('');
+      } else if (res.status === 429) {
+        setMensaje({
+          tipo: 'error',
+          texto: 'Demasiados intentos seguidos. Por favor espera unos segundos antes de volver a marcar.',
+        });
+      } else if (res.status === 403) {
+        setMensaje({
+          tipo: 'error',
+          texto: 'Tu usuario se encuentra inactivo. Consulta con Administración.',
+        });
       } else {
         setMensaje({
           tipo: 'error',

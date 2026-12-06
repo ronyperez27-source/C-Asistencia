@@ -117,6 +117,7 @@
 }
 
 .unified-nav-link:focus-visible,
+.unified-btn-clave:focus-visible,
 .unified-btn-kiosco:focus-visible,
 .unified-btn-salir:focus-visible,
 .alertas-bell-btn:focus-visible {
@@ -132,6 +133,7 @@
   flex-shrink: 0;
 }
 
+.unified-btn-clave,
 .unified-btn-kiosco,
 .unified-btn-salir {
   display: inline-flex;
@@ -151,6 +153,18 @@
 
 .unified-btn-label {
   display: inline;
+}
+
+.unified-btn-clave {
+  background-color: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.unified-btn-clave:hover {
+  background-color: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
 }
 
 .unified-btn-kiosco {
@@ -230,6 +244,7 @@
     font-size: 0.8rem;
   }
 
+  .unified-btn-clave,
   .unified-btn-kiosco,
   .unified-btn-salir {
     padding: 0.45rem 0.65rem;
@@ -252,6 +267,7 @@
     display: none;
   }
 
+  .unified-btn-clave,
   .unified-btn-kiosco,
   .unified-btn-salir {
     width: 36px;
@@ -295,6 +311,7 @@
     max-width: 38vw;
   }
 
+  .unified-btn-clave,
   .unified-btn-kiosco,
   .unified-btn-salir,
   .alertas-bell-btn {
@@ -569,4 +586,181 @@
   font-size: 0.8rem;
   line-height: 1.38;
   color: #1e293b;
+}
+
+
+/* ── Modal de Cambio de Contraseña Admin ─────────────────────── */
+.clave-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.clave-modal-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 430px;
+  padding: 1.5rem;
+  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.35);
+  border: 1px solid #e2e8f0;
+}
+
+.clave-modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 1.15rem;
+}
+
+.clave-modal-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.clave-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.clave-modal-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.clave-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.clave-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.clave-modal-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.clave-modal-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+}
+
+.clave-modal-field input:focus {
+  outline: none;
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.clave-modal-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.clave-modal-input-wrap input {
+  padding-right: 2.4rem;
+}
+
+.clave-modal-eye {
+  position: absolute;
+  right: 0.55rem;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clave-modal-eye:hover {
+  color: #0f172a;
+}
+
+.clave-modal-alerta {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.clave-modal-alerta--error {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.clave-modal-alerta--exito {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.clave-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.clave-modal-btn-cancelar {
+  padding: 0.52rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clave-modal-btn-guardar {
+  padding: 0.52rem 1rem;
+  border-radius: 8px;
+  border: none;
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clave-modal-btn-guardar:hover:not(:disabled) {
+  background-color: #1e293b;
+}
+
+.clave-modal-btn-guardar:disabled,
+.clave-modal-btn-cancelar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

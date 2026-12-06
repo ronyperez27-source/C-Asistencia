@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 import type { AlertaAusencia } from '../hooks/useAlertas';
 import './AdminNavbar.css';
 
@@ -62,6 +63,24 @@ const IconosNav = {
       <line x1="21" y1="12" x2="9" y2="12" />
     </svg>
   ),
+  Llave: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+    </svg>
+  ),
+  Ojo: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ),
+  OjoCerrado: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  ),
 };
 
 export function AdminNavbar({
@@ -77,6 +96,14 @@ export function AdminNavbar({
   const rutaActual = window.location.pathname;
 
   const [panelAbierto, setPanelAbierto] = useState(false);
+  const [modalClaveAbierto, setModalClaveAbierto] = useState(false);
+  const [passwordActual, setPasswordActual] = useState('');
+  const [passwordNueva, setPasswordNueva] = useState('');
+  const [confirmarPassword, setConfirmarPassword] = useState('');
+  const [mostrarActual, setMostrarActual] = useState(false);
+  const [guardandoClave, setGuardandoClave] = useState(false);
+  const [errorClave, setErrorClave] = useState<string | null>(null);
+  const [exitoClave, setExitoClave] = useState<string | null>(null);
   const contenedorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -93,6 +120,76 @@ export function AdminNavbar({
     localStorage.removeItem('token');
     localStorage.removeItem('token_admin');
     window.location.href = '/';
+  };
+
+  const abrirModalClave = () => {
+    setPasswordActual('');
+    setPasswordNueva('');
+    setConfirmarPassword('');
+    setMostrarActual(false);
+    setErrorClave(null);
+    setExitoClave(null);
+    setModalClaveAbierto(true);
+  };
+
+  const cerrarModalClave = () => {
+    if (guardandoClave) return;
+    setModalClaveAbierto(false);
+  };
+
+  const handleCambiarPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorClave(null);
+    setExitoClave(null);
+
+    if (!passwordActual) {
+      setErrorClave('Ingresa tu contraseña actual.');
+      return;
+    }
+    if (passwordNueva.length < 6) {
+      setErrorClave('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (passwordNueva !== confirmarPassword) {
+      setErrorClave('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+
+    const token = localStorage.getItem('token_admin') || localStorage.getItem('token');
+    if (!token) {
+      setErrorClave('Sesión expirada. Vuelve a iniciar sesión.');
+      return;
+    }
+
+    setGuardandoClave(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/cambiar-password`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          password_actual: passwordActual,
+          password_nueva: passwordNueva,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setExitoClave(data.mensaje || 'Contraseña actualizada correctamente.');
+        setTimeout(() => {
+          setModalClaveAbierto(false);
+          setExitoClave(null);
+        }, 1200);
+      } else {
+        setErrorClave(data.detail || 'No se pudo actualizar la contraseña.');
+      }
+    } catch {
+      setErrorClave('Error de conexión con el servidor.');
+    } finally {
+      setGuardandoClave(false);
+    }
   };
 
   const hayPendientesNoLeidas = alertas.some(
@@ -260,6 +357,16 @@ export function AdminNavbar({
           )}
         </div>
 
+        <button
+          type="button"
+          onClick={abrirModalClave}
+          className="unified-btn-clave"
+          title="Cambiar clave"
+          aria-label="Cambiar clave"
+        >
+          <IconosNav.Llave />
+          <span className="unified-btn-label">Cambiar clave</span>
+        </button>
         <a
           href="/marcaje"
           className="unified-btn-kiosco"
@@ -280,6 +387,101 @@ export function AdminNavbar({
           <span className="unified-btn-label">Cerrar Sesión</span>
         </button>
       </div>
+
+      {modalClaveAbierto && (
+        <div
+          className="clave-modal-backdrop"
+          onClick={cerrarModalClave}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clave-modal-titulo"
+        >
+          <div className="clave-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="clave-modal-header">
+              <div className="clave-modal-icon">
+                <IconosNav.Llave />
+              </div>
+              <div>
+                <h2 id="clave-modal-titulo" className="clave-modal-title">
+                  Cambiar contraseña de administrador
+                </h2>
+                <p className="clave-modal-subtitle">
+                  Actualiza tu clave de acceso al panel administrativo.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleCambiarPassword} className="clave-modal-form" noValidate>
+              {errorClave && <div className="clave-modal-alerta clave-modal-alerta--error">{errorClave}</div>}
+              {exitoClave && <div className="clave-modal-alerta clave-modal-alerta--exito">{exitoClave}</div>}
+
+              <div className="clave-modal-field">
+                <label htmlFor="clave-actual">Contraseña actual</label>
+                <div className="clave-modal-input-wrap">
+                  <input
+                    id="clave-actual"
+                    type={mostrarActual ? 'text' : 'password'}
+                    value={passwordActual}
+                    onChange={(e) => setPasswordActual(e.target.value)}
+                    placeholder="Ingresa tu contraseña actual"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="clave-modal-eye"
+                    onClick={() => setMostrarActual((v) => !v)}
+                    aria-label={mostrarActual ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'}
+                  >
+                    {mostrarActual ? <IconosNav.OjoCerrado /> : <IconosNav.Ojo />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="clave-modal-field">
+                <label htmlFor="clave-nueva">Nueva contraseña (mínimo 6 caracteres)</label>
+                <input
+                  id="clave-nueva"
+                  type="password"
+                  value={passwordNueva}
+                  onChange={(e) => setPasswordNueva(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  autoComplete="new-password"
+                />
+              </div>
+
+              <div className="clave-modal-field">
+                <label htmlFor="clave-confirmar">Confirmar nueva contraseña</label>
+                <input
+                  id="clave-confirmar"
+                  type="password"
+                  value={confirmarPassword}
+                  onChange={(e) => setConfirmarPassword(e.target.value)}
+                  placeholder="Repite la nueva contraseña"
+                  autoComplete="new-password"
+                />
+              </div>
+
+              <div className="clave-modal-actions">
+                <button
+                  type="button"
+                  className="clave-modal-btn-cancelar"
+                  onClick={cerrarModalClave}
+                  disabled={guardandoClave}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="clave-modal-btn-guardar"
+                  disabled={guardandoClave}
+                >
+                  {guardandoClave ? 'Guardando…' : 'Actualizar clave'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
