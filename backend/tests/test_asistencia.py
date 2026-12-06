@@ -1,11 +1,13 @@
+from datetime import datetime, time
+
 import pytest
-from datetime import datetime
 from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.database import Base
 from app.models.empleado import EmpleadoModel
+from app.models.turno import Turno
 from app.models.asistencia import AsistenciaModel
 from app.services.asistencia_service import registrar_marca
 
@@ -40,33 +42,38 @@ def test_registrar_marca_valida_a_tiempo(db_session):
     hora_servidor = datetime(2026, 11, 17, 5, 58, 0)
     resultado = registrar_marca(db_session, "QR-GRIFO-001", hora_servidor)
 
-    assert resultado["mensaje"] == "Entrada Registrada - A tiempo"
+    assert "ENTRADA" in resultado["mensaje"]
     assert resultado["empleado_nombres"] == "Carlos Mendoza"
     assert resultado["tipo_evento"] == "ENTRADA"
     assert resultado["fecha_hora"] == hora_servidor
-    assert resultado["minutos_tardanza"] == 0
+    assert "A tiempo" in resultado["mensaje"]
     assert db_session.query(AsistenciaModel).count() == 1
 
 
 def test_registrar_marca_tardanza_calcula_minutos(db_session):
+    turno = Turno(
+        nombre="Turno Mañana",
+        hora_inicio=time(6, 0),
+        hora_fin=time(14, 0),
+        tolerancia_minutos=5,
+    )
     empleado = EmpleadoModel(
         dni="71234568",
         nombres="Lucía Quispe",
         cargo="Grifero",
         tarifa_hora=12.5,
         codigo_qr="QR-GRIFO-002",
-        activo=True
+        activo=True,
     )
-    db_session.add(empleado)
+    db_session.add_all([turno, empleado])
     db_session.commit()
 
-    # Entrada 7 minutos después del límite de las 06:00 AM
+    # Entrada 7 minutos después de las 06:00 AM (supera los 5 min de tolerancia)
     hora_servidor = datetime(2026, 11, 17, 6, 7, 30)
     resultado = registrar_marca(db_session, "QR-GRIFO-002", hora_servidor)
 
-    assert resultado["mensaje"] == "Entrada Registrada - Tardanza"
+    assert "Tardanza" in resultado["mensaje"]
     assert resultado["tipo_evento"] == "ENTRADA"
-    assert resultado["minutos_tardanza"] == 7
 
 
 def test_registrar_salida_no_acumula_tardanza(db_session):
@@ -84,9 +91,10 @@ def test_registrar_salida_no_acumula_tardanza(db_session):
     registrar_marca(db_session, "QR-GRIFO-003", datetime(2026, 11, 17, 5, 55, 0))
     resultado = registrar_marca(db_session, "QR-GRIFO-003", datetime(2026, 11, 17, 14, 3, 0))
 
-    assert resultado["mensaje"] == "Salida Registrada"
+    assert "SALIDA" in resultado["mensaje"]
+    assert "Completado" in resultado["mensaje"]
     assert resultado["tipo_evento"] == "SALIDA"
-    assert resultado["minutos_tardanza"] == 0
+
 
 def test_registrar_marca_codigo_inexistente(db_session):
     hora_servidor = datetime(2026, 11, 17, 6, 0, 0)

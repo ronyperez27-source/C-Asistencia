@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.time_utils import obtener_timestamp_servidor
+from app.models.alerta_ausencia import AlertaAusenciaModel
 from app.models.asistencia import AsistenciaModel
 from app.models.empleado import EmpleadoModel
 from app.models.turno import Turno
@@ -285,6 +286,25 @@ def registrar_marca(
         estado=estado,
     )
     db.add(nueva_asistencia)
+
+    if evento_final == "ENTRADA":
+        # CAH-12: si había una alerta pendiente para hoy o para el turno nocturno
+        # iniciado ayer, se marca como atendida al registrar el ingreso.
+        fecha_actual = timestamp_servidor.date()
+        fechas_validas = [fecha_actual, fecha_actual - timedelta(days=1)]
+        alertas_pendientes = (
+            db.query(AlertaAusenciaModel)
+            .filter(
+                AlertaAusenciaModel.empleado_id == empleado.id,
+                AlertaAusenciaModel.fecha.in_(fechas_validas),
+                AlertaAusenciaModel.estado == "Pendiente",
+            )
+            .all()
+        )
+        for alerta in alertas_pendientes:
+            alerta.estado = "Ingreso registrado"
+            alerta.actualizado_en = timestamp_servidor
+
     db.commit()
     db.refresh(nueva_asistencia)
 
@@ -294,10 +314,7 @@ def registrar_marca(
             nueva_asistencia.fecha_hora, _obtener_turnos(db)
         )
 
-    if evento_final == "ENTRADA":
-        mensaje = f"Entrada Registrada - {estado}"
-    else:
-        mensaje = "Salida Registrada"
+    mensaje = f"{evento_final} registrada correctamente ({estado})."
 
     return {
         "mensaje": mensaje,
