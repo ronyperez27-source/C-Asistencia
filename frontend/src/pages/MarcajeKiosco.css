@@ -1,297 +1,444 @@
-/* ============================================================
-   MarcajeKiosco.css — Kiosco Autónomo de Asistencia (EESS)
-   Estética Industrial / Operativa: Azul Petróleo & Naranja Combustible
-   ============================================================ */
-
-.kiosco-container {
+.kiosco-page {
   min-height: 100vh;
-  width: 100%;
-  background: radial-gradient(circle at 50% 25%, #0f2744 0%, #071426 65%, #030a14 100%);
-  color: #f8fafc;
+  background-color: #f3f5f8;
+  color: #1e293b;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: center;
-  padding: 2.25rem 2rem 1.5rem;
-  box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  user-select: none;
-  position: relative;
 }
 
-.kiosco-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #ea580c 0%, #f59e0b 50%, #10b981 100%);
-}
-
-/* ── Encabezado del Kiosco ─────────────────────────────────── */
-.kiosco-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-  gap: 0.6rem;
-}
-
-/* Cápsula blanca limpia para el logotipo oficial sobre fondo oscuro */
-.kiosco-logo-badge {
+/* --- TOPBAR --- */
+.kiosco-topbar {
   background-color: #ffffff;
-  border-radius: 12px;
-  padding: 6px 16px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 0.25rem;
-}
-
-.kiosco-logo-img {
-  height: 32px;
-  width: auto;
-  display: block;
-  object-fit: contain;
-}
-
-.kiosco-header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  color: #f8fafc;
-  text-transform: uppercase;
-}
-
-.kiosco-header-sub {
-  color: #ea580c;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin: 0;
-}
-
-/* Reloj monumental en tiempo real */
-.kiosco-reloj {
-  font-size: clamp(3.8rem, 7vw, 5.5rem);
-  font-weight: 800;
-  line-height: 1;
-  margin: 0.5rem 0 0.25rem;
-  color: #ffffff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-}
-
-.kiosco-fecha {
-  font-size: 1.05rem;
-  line-height: 1.4;
-  margin: 0;
-  color: #94a3b8;
-  font-weight: 500;
-  text-transform: capitalize;
-}
-
-/* ── Centro / Área de Escaneo ──────────────────────────────── */
-.kiosco-centro {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.9rem 2.5rem;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 600px;
-  margin: 1.5rem 0;
-}
-
-/* Recuadro de lectura */
-.escaner-box {
-  background: rgba(15, 39, 68, 0.45);
-  border: 2px dashed #ea580c;
-  border-radius: 20px;
-  padding: 2.75rem 2rem;
-  text-align: center;
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(8px);
-}
-
-.escaner-icono-box {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: rgba(234, 88, 12, 0.12);
-  border: 1px solid rgba(234, 88, 12, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ea580c;
-  margin-bottom: 0.25rem;
-}
-
-.escaner-box h2 {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 800;
-  line-height: 1.3;
-  color: #f8fafc;
-}
-
-.escaner-box p {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 0.98rem;
-  line-height: 1.5;
-  max-width: 440px;
-}
-
-/* ── Alertas emergentes de confirmación (3 segundos) ────────── */
-.alerta-card {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 20px;
-  padding: 2.5rem 2rem;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  animation: aparecer 0.2s ease-out;
-}
-
-.alerta-verde {
-  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
-  border: 2px solid #34d399;
-  color: #ffffff;
-}
-
-.alerta-roja {
-  background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%);
-  border: 2px solid #f87171;
-  color: #ffffff;
-}
-
-.alerta-icon-wrap {
-  margin-bottom: 0.25rem;
-}
-
-.alerta-titulo {
-  font-size: 1.8rem;
-  font-weight: 800;
-  line-height: 1.2;
-  margin: 0;
-  letter-spacing: -0.01em;
-}
-
-.alerta-empleado {
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.3;
-  margin: 0.15rem 0;
-  color: #ffffff;
-}
-
-.alerta-cargo {
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.alerta-detalles-row {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 0.4rem;
-}
-
-.alerta-badge {
-  background: rgba(0, 0, 0, 0.25);
-  padding: 0.35rem 0.9rem;
-  border-radius: 9999px;
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.alerta-badge--tardanza {
-  background: rgba(245, 158, 11, 0.25);
-  border-color: rgba(251, 191, 36, 0.7);
-  color: #fef3c7;
-}
-
-/* ── Pie de página del Kiosco ───────────────────────────────── */
-.kiosco-footer {
-  display: flex;
-  gap: 1.25rem;
-  align-items: center;
   justify-content: space-between;
-  width: 100%;
-  max-width: 900px;
-  color: #64748b;
-  font-size: 0.86rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 1rem;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.kiosco-footer-status {
+.kiosco-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.kiosco-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.kiosco-brand-divider {
+  width: 1px;
+  height: 34px;
+  background-color: #e2e8f0;
+}
+
+.kiosco-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c2591b;
+}
+
+.kiosco-brand h1 {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.btn-admin-volver {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-.kiosco-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: #10b981;
-  box-shadow: 0 0 10px #10b981;
-}
-
-.btn-fullscreen {
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 0.45rem 0.95rem;
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  text-decoration: none;
+  padding: 0.55rem 1rem;
   border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 600;
+  transition: all 0.2s;
+}
+
+.btn-admin-volver:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+/* --- CONTENEDOR PRINCIPAL --- */
+.kiosco-main {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+  box-sizing: border-box;
+  flex: 1;
+}
+
+/* --- RELOJ DIGITAL GRANDE --- */
+.reloj-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  position: relative;
+}
+
+.reloj-estado-lector {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  transition: all 0.15s ease;
-  font-family: inherit;
+  gap: 0.45rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-bottom: 0.65rem;
 }
 
-.btn-fullscreen:hover {
-  background: rgba(255, 255, 255, 0.16);
+.reloj-hora {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .reloj-hora {
+    font-size: 2.85rem;
+  }
+  .kiosco-topbar {
+    padding: 0.9rem 1.25rem;
+  }
+}
+
+.reloj-fecha {
+  margin-top: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: capitalize;
+}
+
+/* --- ALERTAS --- */
+.kiosco-alerta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.95rem 1.25rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.alerta-ok {
+  background-color: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+.alerta-error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+/* --- GRID ENTRADA / SALIDA --- */
+.kiosco-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 820px) {
+  .kiosco-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-marcaje {
+  background-color: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.85rem;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+
+.activo-entrada {
+  border-color: #16a34a;
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.1);
+}
+
+.activo-salida {
+  border-color: #c2591b;
+  box-shadow: 0 8px 24px rgba(194, 89, 27, 0.1);
+}
+
+.panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+}
+
+.badge-entrada {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.badge-salida {
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2591b;
+}
+
+.pill-activo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+}
+
+.pill-verde {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.pill-naranja {
+  background-color: #ffedd5;
+  color: #9a3412;
+}
+
+.panel-marcaje h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.panel-marcaje p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.btn-camara {
+  margin-top: 0.35rem;
+  width: 100%;
+  padding: 0.95rem 1.2rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.96rem;
+  font-weight: 600;
   color: #ffffff;
-  border-color: #ea580c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-@keyframes aparecer {
-  from { transform: scale(0.96); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+.btn-camara-entrada {
+  background-color: #16a34a;
+}
+
+.btn-camara-entrada:hover {
+  background-color: #15803d;
+}
+
+.btn-camara-salida {
+  background-color: #c2591b;
+}
+
+.btn-camara-salida:hover {
+  background-color: #a94b14;
+}
+
+.separador-o {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  margin: 0.25rem 0;
+}
+
+.separador-o::before,
+.separador-o::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.separador-o span {
+  padding: 0 0.75rem;
+}
+
+.ingreso-manual {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.ingreso-manual input {
+  flex: 1;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.92rem;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.ingreso-manual input:focus {
+  background-color: #ffffff;
+  border-color: #94a3b8;
+}
+
+.btn-manual {
+  padding: 0.72rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-manual-entrada {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.btn-manual-entrada:hover {
+  background-color: #dcfce7;
+}
+
+.btn-manual-salida {
+  background-color: #fff7ed;
+  border-color: #fed7aa;
+  color: #c2591b;
+}
+
+.btn-manual-salida:hover {
+  background-color: #ffedd5;
+}
+
+/* --- MODAL DE CÁMARA --- */
+.camara-modal {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+
+.camara-box {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+}
+
+.camara-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #1e293b;
+}
+
+.camara-header p {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.visor-qr {
+  width: 100%;
+  margin: 1rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #0f172a;
+}
+
+.btn-cerrar-camara {
+  width: 100%;
+  padding: 0.78rem;
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-cerrar-camara:hover {
+  background-color: #e2e8f0;
+}
+
+.txt-verde {
+  color: #16a34a;
+}
+
+.txt-naranja {
+  color: #c2591b;
+}
+
+/* --- FOOTER --- */
+.kiosco-footer {
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 1rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 500;
 }

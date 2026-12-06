@@ -1,290 +1,402 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  QrCode,
-  CheckCircle2,
-  AlertCircle,
-  Maximize,
-  Minimize,
-  Radio,
-} from 'lucide-react';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import './MarcajeKiosco.css';
-import { API_BASE_URL } from '../config/api';
 
-interface AlertaMarcaje {
-  tipo: 'exito' | 'error';
-  titulo: string;
-  empleado?: string;
-  cargo?: string;
-  hora?: string;
-  tipoEvento?: string;
-  estado?: string;
-  minutosTardanza?: number;
-}
+type TipoMarcaje = 'ENTRADA' | 'SALIDA';
 
-interface MarcacionResponse {
-  mensaje: string;
-  empleado_nombres: string;
-  cargo: string;
-  tipo_evento: 'ENTRADA' | 'SALIDA';
-  fecha_hora: string;
-  minutos_tardanza: number;
-}
-
-interface ErrorResponse {
-  detail?: string;
-}
-
-const API_URL = `${API_BASE_URL}/asistencia/marcar`;
-
-// La hora del servidor llega sin zona horaria (America/Lima); se extrae tal cual
-// para no desplazarla según la zona horaria del navegador.
-const formatearHoraServidor = (fechaHora: string): string => {
-  const parteHora = fechaHora.includes('T') ? fechaHora.split('T')[1] : fechaHora;
-  return parteHora.slice(0, 8);
+const IconosKiosco = {
+  Camara: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  ),
+  Ingreso: () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <polyline points="10 17 15 12 10 7" />
+      <line x1="15" y1="12" x2="3" y2="12" />
+    </svg>
+  ),
+  Salida: () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  ),
+  Volver: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </svg>
+  ),
+  Alerta: () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  ),
+  Escaner: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+      <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+      <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+      <line x1="7" y1="12" x2="17" y2="12" />
+    </svg>
+  ),
 };
 
 export default function MarcajeKiosco() {
-  const [ahora, setAhora] = useState<Date>(new Date());
-  const [alerta, setAlerta] = useState<AlertaMarcaje | null>(null);
-  const [procesando, setProcesando] = useState<boolean>(false);
-  const [esPantallaCompleta, setEsPantallaCompleta] = useState<boolean>(false);
+  const [ahora, setAhora] = useState<Date>(() => new Date());
+  const [modoActivo, setModoActivo] = useState<TipoMarcaje>('ENTRADA');
+  const [camaraAbierta, setCamaraAbierta] = useState<TipoMarcaje | null>(null);
+  const [dniManual, setDniManual] = useState('');
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [procesando, setProcesando] = useState(false);
 
-  const bufferRef = useRef<string>('');
-  const timerAlertaRef = useRef<number | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const bufferEscaner = useRef<string>('');
+  const ultimaTeclaRef = useRef<number>(0);
 
-  // Reloj en tiempo real
+  const API_URL = `http://${window.location.hostname}:8000`;
+
+  // Reloj en tiempo real actualizado cada segundo
   useEffect(() => {
-    const intervalo = window.setInterval(() => setAhora(new Date()), 1000);
-    return () => window.clearInterval(intervalo);
+    const intervalo = setInterval(() => {
+      setAhora(new Date());
+    }, 1000);
+    return () => clearInterval(intervalo);
   }, []);
 
-  // Escuchar cambios de pantalla completa
-  useEffect(() => {
-    const manejarCambioFullscreen = () => {
-      setEsPantallaCompleta(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', manejarCambioFullscreen);
-    return () => document.removeEventListener('fullscreenchange', manejarCambioFullscreen);
-  }, []);
+  const horaFormateada = ahora.toLocaleTimeString('es-PE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
 
-  // CAH-33: Mostrar alerta exactamente 3 segundos y limpiar
-  const mostrarAlertaTemporal = (nuevaAlerta: AlertaMarcaje) => {
-    if (timerAlertaRef.current) {
-      window.clearTimeout(timerAlertaRef.current);
-    }
-    setAlerta(nuevaAlerta);
-    timerAlertaRef.current = window.setTimeout(() => {
-      setAlerta(null);
-      timerAlertaRef.current = null;
-    }, 3000);
-  };
+  const fechaFormateada = ahora.toLocaleDateString('es-PE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
-  // Limpiar el temporizador si el kiosco se desmonta
-  useEffect(() => {
-    return () => {
-      if (timerAlertaRef.current) {
-        window.clearTimeout(timerAlertaRef.current);
-      }
-    };
-  }, []);
+  const registrarMarcaje = async (codigo: string, tipo: TipoMarcaje) => {
+    const limpio = codigo.trim();
+    if (!limpio || procesando) return;
 
-  // Enviar código leído al backend
-  const procesarCodigo = async (codigoLeido: string) => {
-    if (procesando) return;
     setProcesando(true);
+    setMensaje(null);
 
     try {
-      const respuesta = await fetch(API_URL, {
+      const res = await fetch(`${API_URL}/asistencia/marcar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codigo_qr: codigoLeido }),
+        body: JSON.stringify({
+          codigo_qr: limpio,
+          tipo_evento: tipo,
+        }),
       });
 
-      const data = (await respuesta.json().catch(() => null)) as
-        | MarcacionResponse
-        | ErrorResponse
-        | null;
-
-      if (!respuesta.ok) {
-        const detalle =
-          data && 'detail' in data && data.detail
-            ? data.detail
-            : 'Código ilegible o no registrado en el sistema';
-        mostrarAlertaTemporal({
-          tipo: 'error',
-          titulo: 'LECTURA RECHAZADA',
-          estado: detalle,
+      const data = await res.json();
+      if (res.ok) {
+        setMensaje({
+          tipo: 'ok',
+          texto: `${data.empleado_nombres} (${data.cargo}) — ${data.mensaje}`,
         });
-        return;
-      }
-
-      if (!data || !('mensaje' in data)) {
-        mostrarAlertaTemporal({
+        setDniManual('');
+      } else {
+        setMensaje({
           tipo: 'error',
-          titulo: 'RESPUESTA INVÁLIDA',
-          estado: 'El servidor devolvió una respuesta inesperada',
+          texto: data.detail || 'No se pudo registrar el marcaje',
         });
-        return;
       }
-
-      const estado =
-        data.tipo_evento === 'SALIDA'
-          ? 'Completado'
-          : data.mensaje.toLowerCase().includes('tardanza')
-            ? 'Tardanza'
-            : 'A tiempo';
-
-      mostrarAlertaTemporal({
-        tipo: 'exito',
-        titulo: data.mensaje,
-        empleado: data.empleado_nombres,
-        cargo: data.cargo,
-        hora: formatearHoraServidor(data.fecha_hora),
-        tipoEvento: data.tipo_evento,
-        estado,
-        minutosTardanza:
-          data.tipo_evento === 'ENTRADA' ? data.minutos_tardanza : 0,
-      });
     } catch {
-      mostrarAlertaTemporal({
+      setMensaje({
         tipo: 'error',
-        titulo: 'ERROR DE CONEXIÓN',
-        estado: 'No se pudo conectar con el servidor de asistencia',
+        texto: 'Error de conexión con el servidor de asistencia',
       });
     } finally {
       setProcesando(false);
     }
   };
 
-  // CAH-32: Listener global para escáner USB (captura caracteres + Enter)
+  // Escáner físico USB (Código de Barras o QR)
   useEffect(() => {
     const manejarTecla = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (document.activeElement?.tagName === 'INPUT') return;
+
+      const t = Date.now();
+      if (t - ultimaTeclaRef.current > 100) {
+        bufferEscaner.current = '';
+      }
+      ultimaTeclaRef.current = t;
 
       if (e.key === 'Enter') {
-        const codigo = bufferRef.current;
-        bufferRef.current = '';
-        if (codigo.trim().length > 0) {
-          procesarCodigo(codigo.trim());
+        if (bufferEscaner.current.length >= 4) {
+          registrarMarcaje(bufferEscaner.current, modoActivo);
         }
-        return;
-      }
-
-      if (e.key.length === 1) {
-        bufferRef.current += e.key;
+        bufferEscaner.current = '';
+      } else if (e.key.length === 1) {
+        bufferEscaner.current += e.key;
       }
     };
 
     window.addEventListener('keydown', manejarTecla);
     return () => window.removeEventListener('keydown', manejarTecla);
-  }, [procesando]);
+  }, [modoActivo, procesando]);
 
-  // Activar/desactivar pantalla completa (CAH-31)
-  const alternarPantallaCompleta = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
+  // Cámara móvil/web para QR y Códigos de Barras
+  useEffect(() => {
+    if (!camaraAbierta) return;
+
+    const html5QrCode = new Html5Qrcode('lector-qr-camara', {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.ITF,
+      ],
+      verbose: false,
+    });
+    scannerRef.current = html5QrCode;
+
+    html5QrCode
+      .start(
+        { facingMode: 'environment' },
+        {
+          fps: 12,
+          qrbox: { width: 280, height: 150 },
+        },
+        (textoDecodificado) => {
+          const tipoActual = camaraAbierta;
+          cerrarCamara();
+          registrarMarcaje(textoDecodificado, tipoActual);
+        },
+        () => {}
+      )
+      .catch(() => {
+        setMensaje({
+          tipo: 'error',
+          texto: 'No se pudo abrir la cámara. Verifica los permisos o utiliza una conexión segura (HTTPS).',
+        });
+        setCamaraAbierta(null);
+      });
+
+    return () => {
+      if (scannerRef.current?.isScanning) {
+        scannerRef.current.stop().catch(() => {});
+      }
+    };
+  }, [camaraAbierta]);
+
+  const cerrarCamara = async () => {
+    if (scannerRef.current?.isScanning) {
+      await scannerRef.current.stop().catch(() => {});
     }
+    setCamaraAbierta(null);
+  };
+
+  const abrirCamaraPara = async (tipo: TipoMarcaje) => {
+    setModoActivo(tipo);
+    if (camaraAbierta) {
+      await cerrarCamara();
+    }
+    setCamaraAbierta(tipo);
   };
 
   return (
-    <main className="kiosco-container">
-      {/* ── Encabezado Institucional ── */}
-      <header className="kiosco-header">
-        <div className="kiosco-logo-badge" title="Grifo El Huamanguino">
+    <div className="kiosco-page">
+      {/* BARRA SUPERIOR CORPORATIVA */}
+      <header className="kiosco-topbar">
+        <div className="kiosco-brand">
           <img
-            src="/logo-huamanguino.svg"
-            alt="Grifo El Huamanguino"
-            className="kiosco-logo-img"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/logo-huamanguino.jpg';
-            }}
+            src="/logo-huamanguino.png"
+            alt="El Huamanguino"
+            className="kiosco-logo"
           />
+          <div className="kiosco-brand-divider" />
+          <div>
+            <span className="kiosco-eyebrow">EESS • CONTROL DE ASISTENCIA</span>
+            <h1>Estación de Marcaje</h1>
+          </div>
         </div>
-        <h1>Grifo El Huamanguino</h1>
-        <p className="kiosco-header-sub">Estación de Servicio EESS • Control de Asistencia</p>
 
-        {/* Reloj Digital Tabular */}
-        <div className="kiosco-reloj" aria-live="polite">
-          {ahora.toLocaleTimeString('es-PE', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          })}
-        </div>
-        <div className="kiosco-fecha">
-          {ahora.toLocaleDateString('es-PE', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          })}
-        </div>
+        <a href="/" className="btn-admin-volver">
+          <IconosKiosco.Volver />
+          <span>Panel Administrativo</span>
+        </a>
       </header>
 
-      {/* ── Centro: Escáner Óptico o Alerta Temporal ── */}
-      <section className="kiosco-centro">
-        {!alerta ? (
-          <div className="escaner-box">
-            <div className="escaner-icono-box">
-              <QrCode size={46} strokeWidth={1.8} />
-            </div>
-            <h2>Acerque su fotocheck al lector QR</h2>
-            <p>
-              El registro de ingreso o salida de turno se procesará de forma inmediata
-              y quedará validado con la tolerancia oficial de la estación.
-            </p>
+      <main className="kiosco-main">
+        {/* RELOJ DIGITAL EN TIEMPO REAL */}
+        <section className="reloj-card">
+          <div className="reloj-estado-lector">
+            <IconosKiosco.Escaner />
+            <span>
+              Lector USB activo para:{' '}
+              <strong className={modoActivo === 'ENTRADA' ? 'txt-verde' : 'txt-naranja'}>
+                {modoActivo}
+              </strong>
+            </span>
           </div>
-        ) : alerta.tipo === 'exito' ? (
-          <div className="alerta-card alerta-verde" role="alert">
-            <div className="alerta-icon-wrap">
-              <CheckCircle2 size={44} strokeWidth={2.2} />
-            </div>
-            <p className="alerta-titulo">{alerta.titulo}</p>
-            <p className="alerta-empleado">{alerta.empleado}</p>
-            {alerta.cargo && <p className="alerta-cargo">{alerta.cargo}</p>}
-            <div className="alerta-detalles-row">
-              <span className="alerta-badge">Hora servidor: {alerta.hora}</span>
-              <span className="alerta-badge">Tipo: {alerta.tipoEvento}</span>
-              <span className="alerta-badge">Estado: {alerta.estado}</span>
-              {(alerta.minutosTardanza ?? 0) > 0 && (
-                <span className="alerta-badge alerta-badge--tardanza">
-                  Tardanza: {alerta.minutosTardanza} min
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="alerta-card alerta-roja" role="alert">
-            <div className="alerta-icon-wrap">
-              <AlertCircle size={44} strokeWidth={2.2} />
-            </div>
-            <p className="alerta-titulo">{alerta.titulo}</p>
-            <p className="alerta-empleado" style={{ fontSize: '1.25rem', opacity: 0.95 }}>
-              {alerta.estado}
-            </p>
+          <div className="reloj-hora">{horaFormateada}</div>
+          <div className="reloj-fecha">{fechaFormateada}</div>
+        </section>
+
+        {/* ALERTA DE CONFIRMACIÓN O ERROR */}
+        {mensaje && (
+          <div className={`kiosco-alerta ${mensaje.tipo === 'ok' ? 'alerta-ok' : 'alerta-error'}`}>
+            {mensaje.tipo === 'ok' ? <IconosKiosco.Check /> : <IconosKiosco.Alerta />}
+            <span>{mensaje.texto}</span>
           </div>
         )}
-      </section>
 
-      {/* ── Pie de Kiosco ── */}
-      <footer className="kiosco-footer">
-        <div className="kiosco-footer-status">
-          <span className="kiosco-status-dot" />
-          <Radio size={14} style={{ color: '#10b981' }} />
-          <span>Estación de Marcaje Activa (Lectura óptica USB / Cámara)</span>
+        {/* MODAL DE CÁMARA */}
+        {camaraAbierta && (
+          <div className="camara-modal">
+            <div className="camara-box">
+              <div className="camara-header">
+                <h3>
+                  Escaneando para{' '}
+                  <span className={camaraAbierta === 'ENTRADA' ? 'txt-verde' : 'txt-naranja'}>
+                    {camaraAbierta}
+                  </span>
+                </h3>
+                <p>Centra el código QR o código de barras en horizontal</p>
+              </div>
+              <div id="lector-qr-camara" className="visor-qr" />
+              <button type="button" onClick={cerrarCamara} className="btn-cerrar-camara">
+                Cancelar y Cerrar Cámara
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* PANELES SEPARADOS: ENTRADA Y SALIDA */}
+        <div className="kiosco-grid">
+          {/* PANEL ENTRADA */}
+          <section
+            className={`panel-marcaje ${modoActivo === 'ENTRADA' ? 'activo-entrada' : ''}`}
+            onClick={() => setModoActivo('ENTRADA')}
+          >
+            <div className="panel-top">
+              <span className="panel-badge badge-entrada">
+                <IconosKiosco.Ingreso /> INGRESO DE TURNO
+              </span>
+              {modoActivo === 'ENTRADA' && <span className="pill-activo pill-verde">Modo Activo</span>}
+            </div>
+
+            <h2>Registrar Entrada</h2>
+            <p>Escanea tu fotocheck (QR o código de barras) o ingresa tu DNI al iniciar tu jornada.</p>
+
+            <button
+              type="button"
+              className="btn-camara btn-camara-entrada"
+              onClick={(e) => {
+                e.stopPropagation();
+                abrirCamaraPara('ENTRADA');
+              }}
+            >
+              <IconosKiosco.Camara />
+              <span>Escanear Entrada con Cámara</span>
+            </button>
+
+            <div className="separador-o">
+              <span>o ingreso manual por DNI</span>
+            </div>
+
+            <div className="ingreso-manual">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={12}
+                placeholder="Número de DNI"
+                value={modoActivo === 'ENTRADA' ? dniManual : ''}
+                onFocus={() => setModoActivo('ENTRADA')}
+                onChange={(e) => setDniManual(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-manual btn-manual-entrada"
+                disabled={procesando}
+                onClick={() => registrarMarcaje(dniManual, 'ENTRADA')}
+              >
+                Marcar Entrada
+              </button>
+            </div>
+          </section>
+
+          {/* PANEL SALIDA */}
+          <section
+            className={`panel-marcaje ${modoActivo === 'SALIDA' ? 'activo-salida' : ''}`}
+            onClick={() => setModoActivo('SALIDA')}
+          >
+            <div className="panel-top">
+              <span className="panel-badge badge-salida">
+                <IconosKiosco.Salida /> FIN DE TURNO
+              </span>
+              {modoActivo === 'SALIDA' && <span className="pill-activo pill-naranja">Modo Activo</span>}
+            </div>
+
+            <h2>Registrar Salida</h2>
+            <p>Escanea tu fotocheck (QR o código de barras) o ingresa tu DNI al finalizar tu turno.</p>
+
+            <button
+              type="button"
+              className="btn-camara btn-camara-salida"
+              onClick={(e) => {
+                e.stopPropagation();
+                abrirCamaraPara('SALIDA');
+              }}
+            >
+              <IconosKiosco.Camara />
+              <span>Escanear Salida con Cámara</span>
+            </button>
+
+            <div className="separador-o">
+              <span>o ingreso manual por DNI</span>
+            </div>
+
+            <div className="ingreso-manual">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={12}
+                placeholder="Número de DNI"
+                value={modoActivo === 'SALIDA' ? dniManual : ''}
+                onFocus={() => setModoActivo('SALIDA')}
+                onChange={(e) => setDniManual(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-manual btn-manual-salida"
+                disabled={procesando}
+                onClick={() => registrarMarcaje(dniManual, 'SALIDA')}
+              >
+                Marcar Salida
+              </button>
+            </div>
+          </section>
         </div>
-        <button
-          type="button"
-          className="btn-fullscreen"
-          onClick={alternarPantallaCompleta}
-          title="Alternar modo pantalla completa"
-        >
-          {esPantallaCompleta ? <Minimize size={15} /> : <Maximize size={15} />}
-          <span>{esPantallaCompleta ? 'Salir de Pantalla Completa' : 'Pantalla Completa'}</span>
-        </button>
+      </main>
+
+      <footer className="kiosco-footer">
+        <span>EL HUAMANGUINO — Estación de Servicios</span>
+        <span>Sistema de Asistencia y Planillas</span>
       </footer>
-    </main>
+    </div>
   );
 }

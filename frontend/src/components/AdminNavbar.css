@@ -1,0 +1,138 @@
+.unified-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.85rem 2.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.unified-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.unified-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.unified-divider {
+  width: 1px;
+  height: 32px;
+  background-color: #e2e8f0;
+}
+
+.unified-eyebrow {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c2591b;
+}
+
+.unified-title {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+/* --- PESTAÑAS DE MÓDULOS --- */
+.unified-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: #f1f5f9;
+  padding: 0.3rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.unified-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 7px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #475569;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.unified-nav-link:hover {
+  color: #0f172a;
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+.unified-nav-link.activo {
+  background-color: #ffffff;
+  color: #c2591b;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* --- ACCIONES DERECHA --- */
+.unified-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.unified-btn-kiosco,
+.unified-btn-salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.52rem 0.92rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.unified-btn-kiosco {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.unified-btn-kiosco:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.unified-btn-salir {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.unified-btn-salir:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+@media (max-width: 960px) {
+  .unified-topbar {
+    padding: 0.85rem 1.25rem;
+  }
+  .unified-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
