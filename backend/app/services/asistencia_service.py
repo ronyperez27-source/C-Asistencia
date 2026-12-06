@@ -1,9 +1,10 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.empleado import EmpleadoModel
 from app.models.asistencia import AsistenciaModel
 from app.models.turno import Turno
+from app.models.alerta_ausencia import AlertaAusenciaModel
 
 
 def _determinar_estado_entrada(db: Session, hora_marcaje: time) -> str:
@@ -96,6 +97,28 @@ def registrar_marca(
         tipo_evento=evento_final,
         estado=estado,
     )
+    
+    if evento_final == "ENTRADA":
+        estado = _determinar_estado_entrada(db, timestamp_servidor.time())
+
+        # CAH-54: Si existía alerta "Pendiente" para hoy (o turno nocturno iniciado ayer), actualizarla
+        fecha_actual = timestamp_servidor.date()
+        fechas_validas = [fecha_actual, fecha_actual - timedelta(days=1)]
+        alertas_pendientes = (
+            db.query(AlertaAusenciaModel)
+            .filter(
+                AlertaAusenciaModel.empleado_id == empleado.id,
+                AlertaAusenciaModel.fecha.in_(fechas_validas),
+                AlertaAusenciaModel.estado == "Pendiente",
+            )
+            .all()
+        )
+        for alerta in alertas_pendientes:
+            alerta.estado = "Ingreso registrado"
+            alerta.actualizado_en = timestamp_servidor
+    else:
+        estado = "Completado"
+        
     db.add(nueva_asistencia)
     db.commit()
     db.refresh(nueva_asistencia)
