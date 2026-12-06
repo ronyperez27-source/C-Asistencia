@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import { API_BASE_URL } from '../config/api';
 import './MarcajeKiosco.css';
 
 type TipoMarcaje = 'ENTRADA' | 'SALIDA';
@@ -55,6 +56,10 @@ const IconosKiosco = {
   ),
 };
 
+const API_MARCAJE_URL = import.meta.env.VITE_API_URL
+  ? API_BASE_URL
+  : `http://${window.location.hostname}:8000/api/v1`;
+
 export default function MarcajeKiosco() {
   const [ahora, setAhora] = useState<Date>(() => new Date());
   const [modoActivo, setModoActivo] = useState<TipoMarcaje>('ENTRADA');
@@ -66,8 +71,6 @@ export default function MarcajeKiosco() {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const bufferEscaner = useRef<string>('');
   const ultimaTeclaRef = useRef<number>(0);
-
-  const API_URL = `http://${window.location.hostname}:8000`;
 
   // Reloj en tiempo real actualizado cada segundo
   useEffect(() => {
@@ -99,7 +102,7 @@ export default function MarcajeKiosco() {
     setMensaje(null);
 
     try {
-      const res = await fetch(`${API_URL}/asistencia/marcar`, {
+      const res = await fetch(`${API_MARCAJE_URL}/asistencia/marcar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

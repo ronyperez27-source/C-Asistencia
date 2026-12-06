@@ -1,17 +1,39 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
-from app.models.empleado import EmpleadoModel
-from app.models.asistencia import AsistenciaModel
-from app.models.turno import Turno
+from sqlalchemy.orm import Session, joinedload
+
+from app.core.time_utils import obtener_timestamp_servidor
 from app.models.alerta_ausencia import AlertaAusenciaModel
+from app.models.asistencia import AsistenciaModel
+from app.models.empleado import EmpleadoModel
+from app.models.turno import Turno
+from app.models.usuario import Usuario
+from app.services.planilla_service import PlanillaService
+
+
+ESTADOS_JUSTIFICABLES = ("Tardanza", "Falta")
+
+
+def _obtener_turnos(db: Session) -> list[Turno]:
+    """Devuelve los turnos configurados o el turno base de mañana como respaldo."""
+    turnos = db.query(Turno).all()
+    if turnos:
+        return turnos
+
+    return [
+        Turno(
+            nombre="Mañana",
+            hora_inicio=time(6, 0),
+            hora_fin=time(14, 0),
+            tolerancia_minutos=5,
+        )
+    ]
 
 
 def _determinar_estado_entrada(db: Session, hora_marcaje: time) -> str:
     """Evalúa puntualidad contra los turnos configurados ('A tiempo' o 'Tardanza')."""
-    turnos = db.query(Turno).all()
-    if not turnos:
-        return "A tiempo"
+    turnos = _obtener_turnos(db)
 
     for turno in turnos:
         inicio = turno.hora_inicio
@@ -24,6 +46,172 @@ def _determinar_estado_entrada(db: Session, hora_marcaje: time) -> str:
                 return turno.evaluar_puntualidad(hora_marcaje)
 
     return "A tiempo"
+
+
+def _serializar_asistencia(
+    registro: AsistenciaModel,
+    empleado: EmpleadoModel,
+    turnos: list[Turno],
+) -> dict:
+    justificado = bool(registro.justificado)
+
+    minutos_tardanza = 0
+    if registro.tipo_evento == "ENTRADA" and registro.estado == "Tardanza":
+        minutos_tardanza = PlanillaService._calcular_minutos_retraso(
+            registro.fecha_hora, turnos
+        )
+
+    monto_descuento = 0.0
+    if not justificado and minutos_tardanza > 0:
+        monto_descuento = PlanillaService.calcular_descuento_tardanza(
+            empleado.tarifa_hora, minutos_tardanza
+        )["monto_descuento"]
+
+    return {
+        "id": registro.id,
+        "empleado_id": empleado.id,
+        "dni": empleado.dni,
+        "nombres": empleado.nombres,
+        "cargo": empleado.cargo,
+        "fecha_hora": registro.fecha_hora,
+        "tipo_evento": registro.tipo_evento,
+        "estado": registro.estado,
+        "estado_efectivo": "Justificado" if justificado else registro.estado,
+        "minutos_tardanza": minutos_tardanza,
+        "monto_descuento": monto_descuento,
+        "justificado": justificado,
+        "justificado_por_id": registro.justificado_por_id,
+        "justificado_por": (
+            registro.justificador.username if registro.justificador else None
+        ),
+        "fecha_justificacion": registro.fecha_justificacion,
+        "motivo_justificacion": registro.motivo_justificacion,
+    }
+
+
+def listar_asistencias(
+    db: Session,
+    fecha: date | None = None,
+    fecha_desde: date | None = None,
+    fecha_hasta: date | None = None,
+    empleado_id: int | None = None,
+    justificado: bool | None = None,
+) -> list[dict]:
+    """Lista asistencias con estado efectivo, descuento y auditoría de justificación."""
+    consulta = (
+        db.query(AsistenciaModel, EmpleadoModel)
+        .join(EmpleadoModel, AsistenciaModel.empleado_id == EmpleadoModel.id)
+        .options(joinedload(AsistenciaModel.justificador))
+    )
+
+    if fecha is not None:
+        inicio = datetime.combine(fecha, time.min)
+        fin = inicio + timedelta(days=1)
+        consulta = consulta.filter(
+            AsistenciaModel.fecha_hora >= inicio,
+            AsistenciaModel.fecha_hora < fin,
+        )
+    else:
+        if fecha_desde is not None:
+            consulta = consulta.filter(
+                AsistenciaModel.fecha_hora >= datetime.combine(fecha_desde, time.min)
+            )
+        if fecha_hasta is not None:
+            fin = datetime.combine(fecha_hasta, time.min) + timedelta(days=1)
+            consulta = consulta.filter(AsistenciaModel.fecha_hora < fin)
+
+    if empleado_id is not None:
+        consulta = consulta.filter(AsistenciaModel.empleado_id == empleado_id)
+
+    if justificado is not None:
+        consulta = consulta.filter(AsistenciaModel.justificado == justificado)
+
+    filas = consulta.order_by(
+        AsistenciaModel.fecha_hora.desc(), AsistenciaModel.id.desc()
+    ).all()
+    turnos = _obtener_turnos(db)
+
+    return [
+        _serializar_asistencia(registro, empleado, turnos)
+        for registro, empleado in filas
+    ]
+
+
+def justificar_asistencia(
+    db: Session,
+    asistencia_id: int,
+    motivo: str,
+    username_admin: str,
+) -> dict:
+    """Marca una tardanza o falta como justificada y registra la auditoría."""
+    registro = (
+        db.query(AsistenciaModel)
+        .options(joinedload(AsistenciaModel.justificador))
+        .filter(AsistenciaModel.id == asistencia_id)
+        .first()
+    )
+
+    if registro is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro de asistencia no encontrado",
+        )
+
+    if registro.justificado:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El registro ya se encuentra justificado",
+        )
+
+    if registro.estado not in ESTADOS_JUSTIFICABLES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Solo se pueden justificar registros con estado "Tardanza" o "Falta"',
+        )
+
+    admin = (
+        db.query(Usuario)
+        .filter(Usuario.username == username_admin, Usuario.activo == True)
+        .first()
+    )
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario administrador no encontrado o inactivo",
+        )
+    if admin.rol != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso restringido únicamente a administradores",
+        )
+
+    motivo_limpio = motivo.strip()
+    if len(motivo_limpio) < 5:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El motivo de justificación debe tener al menos 5 caracteres",
+        )
+
+    registro.justificado = True
+    registro.justificado_por_id = admin.id
+    registro.fecha_justificacion = obtener_timestamp_servidor()
+    registro.motivo_justificacion = motivo_limpio
+    db.commit()
+    db.refresh(registro)
+
+    empleado = (
+        db.query(EmpleadoModel)
+        .filter(EmpleadoModel.id == registro.empleado_id)
+        .first()
+    )
+    if empleado is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Empleado asociado al registro no encontrado",
+        )
+
+    turnos = _obtener_turnos(db)
+    return _serializar_asistencia(registro, empleado, turnos)
 
 
 def registrar_marca(
@@ -97,11 +285,11 @@ def registrar_marca(
         tipo_evento=evento_final,
         estado=estado,
     )
-    
-    if evento_final == "ENTRADA":
-        estado = _determinar_estado_entrada(db, timestamp_servidor.time())
+    db.add(nueva_asistencia)
 
-        # CAH-54: Si existía alerta "Pendiente" para hoy (o turno nocturno iniciado ayer), actualizarla
+    if evento_final == "ENTRADA":
+        # CAH-12: si había una alerta pendiente para hoy o para el turno nocturno
+        # iniciado ayer, se marca como atendida al registrar el ingreso.
         fecha_actual = timestamp_servidor.date()
         fechas_validas = [fecha_actual, fecha_actual - timedelta(days=1)]
         alertas_pendientes = (
@@ -116,17 +304,23 @@ def registrar_marca(
         for alerta in alertas_pendientes:
             alerta.estado = "Ingreso registrado"
             alerta.actualizado_en = timestamp_servidor
-    else:
-        estado = "Completado"
-        
-    db.add(nueva_asistencia)
+
     db.commit()
     db.refresh(nueva_asistencia)
 
+    minutos_tardanza = 0
+    if nueva_asistencia.tipo_evento == "ENTRADA" and estado == "Tardanza":
+        minutos_tardanza = PlanillaService._calcular_minutos_retraso(
+            nueva_asistencia.fecha_hora, _obtener_turnos(db)
+        )
+
+    mensaje = f"{evento_final} registrada correctamente ({estado})."
+
     return {
-        "mensaje": f"{evento_final} registrada correctamente ({estado}).",
+        "mensaje": mensaje,
         "empleado_nombres": empleado.nombres,
         "cargo": getattr(empleado, "cargo", None) or "Operador",
         "tipo_evento": nueva_asistencia.tipo_evento,
         "fecha_hora": nueva_asistencia.fecha_hora,
+        "minutos_tardanza": minutos_tardanza,
     }

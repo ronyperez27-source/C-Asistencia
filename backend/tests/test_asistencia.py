@@ -1,5 +1,6 @@
-import pytest
 from datetime import datetime, time
+
+import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -93,7 +94,7 @@ def test_registrar_salida_no_acumula_tardanza(db_session):
     assert "SALIDA" in resultado["mensaje"]
     assert "Completado" in resultado["mensaje"]
     assert resultado["tipo_evento"] == "SALIDA"
-    
+
 
 def test_registrar_marca_codigo_inexistente(db_session):
     hora_servidor = datetime(2026, 11, 17, 6, 0, 0)

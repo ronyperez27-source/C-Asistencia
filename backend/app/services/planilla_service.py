@@ -127,7 +127,9 @@ class PlanillaService:
             minutos_acumulados = sum(
                 PlanillaService._calcular_minutos_retraso(registro.fecha_hora, turnos)
                 for registro in asistencias
-                if registro.tipo_evento == "ENTRADA" and registro.estado == "Tardanza"
+                if registro.tipo_evento == "ENTRADA"
+                and registro.estado == "Tardanza"
+                and not registro.justificado
             )
             horas_trabajadas = PlanillaService._calcular_horas_trabajadas(asistencias)
             calculo = PlanillaService.calcular_descuento_tardanza(
