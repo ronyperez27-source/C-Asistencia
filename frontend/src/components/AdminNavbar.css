@@ -168,6 +168,11 @@
   color: #c2591b;
 }
 
+.alertas-bell-btn.sin-conexion {
+  border-color: #fbbf24;
+  color: #b45309;
+}
+
 .alertas-badge {
   position: absolute;
   top: -6px;
@@ -203,20 +208,71 @@
 .alertas-dropdown-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-bottom: 1px solid #f1f5f9;
   font-size: 0.84rem;
   color: #0f172a;
 }
 
+.alertas-dropdown-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.alertas-offline {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
 .alertas-count-pill {
+  flex-shrink: 0;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.18rem 0.55rem;
   border-radius: 999px;
   background-color: #ffedd5;
   color: #c2591b;
+}
+
+.alertas-dropdown-acciones {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.alertas-btn-todas {
+  border: none;
+  background-color: transparent;
+  color: #c2591b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.alertas-btn-todas:hover {
+  text-decoration: underline;
+}
+
+.alertas-btn-todas:disabled {
+  color: #94a3b8;
+  cursor: default;
+  text-decoration: none;
+}
+
+.alertas-btn-todas:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
 }
 
 .alertas-empty {
@@ -252,11 +308,72 @@
   border-color: #bbf7d0;
 }
 
+.alerta-item.no-leida {
+  box-shadow: inset 3px 0 0 #f97316;
+}
+
+.alerta-item.resuelta.no-leida {
+  box-shadow: inset 3px 0 0 #16a34a;
+}
+
+.alerta-item.leida {
+  opacity: 0.78;
+}
+
 .alerta-item-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.3rem;
+}
+
+.alerta-item-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.alerta-no-leida-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #dc2626;
+  flex-shrink: 0;
+}
+
+.alerta-item-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.alerta-item-datos span:last-child {
+  color: #64748b;
+}
+
+.alerta-btn-leer {
+  margin-top: 0.45rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #fdba74;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  color: #c2591b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alerta-btn-leer:hover {
+  background-color: #ffedd5;
+}
+
+.alerta-btn-leer:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
 }
 
 .alerta-estado-tag {

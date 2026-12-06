@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { AlertaAusencia } from '../hooks/useAlertas';
 import './AdminNavbar.css';
 
-interface AlertaItem {
-  id: number;
-  mensaje: string;
-  estado: 'Pendiente' | 'Ingreso registrado' | string;
-  creado_en: string | null;
-  actualizado_en: string | null;
+interface AdminNavbarProps {
+  alertas: AlertaAusencia[];
+  pendientes: number;
+  noLeidas: number;
+  cargando: boolean;
+  errorConexion: boolean;
+  onMarcarLeida: (id: number) => void;
+  onMarcarTodasLeidas: () => void;
+  onRecargar: () => void;
 }
 
 const IconosNav = {
@@ -60,53 +64,20 @@ const IconosNav = {
   ),
 };
 
-export function AdminNavbar() {
+export function AdminNavbar({
+  alertas,
+  pendientes,
+  noLeidas,
+  cargando,
+  errorConexion,
+  onMarcarLeida,
+  onMarcarTodasLeidas,
+  onRecargar,
+}: AdminNavbarProps) {
   const rutaActual = window.location.pathname;
-  const API_URL = `http://${window.location.hostname}:8000`;
 
-  const [alertas, setAlertas] = useState<AlertaItem[]>([]);
-  const [pendientes, setPendientes] = useState(0);
   const [panelAbierto, setPanelAbierto] = useState(false);
-  const [vistasIds, setVistasIds] = useState<number[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('alertas_vistas_ids') || '[]');
-    } catch {
-      return [];
-    }
-  });
-
   const contenedorRef = useRef<HTMLDivElement | null>(null);
-
-  const marcarAlertasComoVistas = useCallback((lista: AlertaItem[]) => {
-    if (lista.length === 0) return;
-    setVistasIds((prev) => {
-      const actualizadas = Array.from(new Set([...prev, ...lista.map((a) => a.id)]));
-      localStorage.setItem('alertas_vistas_ids', JSON.stringify(actualizadas));
-      return actualizadas;
-    });
-  }, []);
-
-  const cargarAlertas = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/v1/alertas/?solo_hoy=true`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const items: AlertaItem[] = data.items || [];
-      setAlertas(items);
-      setPendientes(data.pendientes || 0);
-      if (panelAbierto) {
-        marcarAlertasComoVistas(items);
-      }
-    } catch {
-      // Silencioso si el backend se está reiniciando
-    }
-  }, [API_URL, panelAbierto, marcarAlertasComoVistas]);
-
-  useEffect(() => {
-    cargarAlertas();
-    const intervalo = setInterval(cargarAlertas, 30000);
-    return () => clearInterval(intervalo);
-  }, [cargarAlertas]);
 
   useEffect(() => {
     const manejarClickFuera = (e: MouseEvent) => {
@@ -124,9 +95,9 @@ export function AdminNavbar() {
     window.location.href = '/';
   };
 
-  const noVistas = alertas.filter(
-    (a) => a.estado === 'Pendiente' && !vistasIds.includes(a.id)
-  ).length;
+  const hayPendientesNoLeidas = alertas.some(
+    (alerta) => alerta.estado === 'Pendiente' && !alerta.leida,
+  );
 
   return (
     <header className="unified-topbar">
@@ -178,29 +149,54 @@ export function AdminNavbar() {
         <div className="alertas-wrapper" ref={contenedorRef}>
           <button
             type="button"
-            className={`alertas-bell-btn ${noVistas > 0 ? 'con-pendientes' : ''}`}
+            className={`alertas-bell-btn ${hayPendientesNoLeidas ? 'con-pendientes' : ''} ${errorConexion ? 'sin-conexion' : ''}`}
             onClick={() => {
               const siguienteEstado = !panelAbierto;
               setPanelAbierto(siguienteEstado);
               if (siguienteEstado) {
-                marcarAlertasComoVistas(alertas);
-                cargarAlertas();
+                onRecargar();
               }
             }}
-            title="Alertas de posible ausencia"
+            title={
+              errorConexion
+                ? 'Reconectando alertas de posible ausencia'
+                : 'Alertas de posible ausencia'
+            }
+            aria-label={`Alertas de posible ausencia${noLeidas > 0 ? `, ${noLeidas} sin leer` : ''}`}
+            aria-expanded={panelAbierto}
+            aria-haspopup="true"
           >
             <IconosNav.Campana />
-            {noVistas > 0 && <span className="alertas-badge">{noVistas}</span>}
+            {noLeidas > 0 && <span className="alertas-badge">{noLeidas}</span>}
           </button>
 
           {panelAbierto && (
             <div className="alertas-dropdown">
               <div className="alertas-dropdown-header">
-                <strong>Alertas de Posible Ausencia (Hoy)</strong>
+                <div>
+                  <strong>Alertas de Posible Ausencia (Hoy)</strong>
+                  {errorConexion && (
+                    <span className="alertas-offline">Reconectando con el servidor…</span>
+                  )}
+                </div>
                 <span className="alertas-count-pill">{pendientes} pendientes</span>
               </div>
 
-              {alertas.length === 0 ? (
+              <div className="alertas-dropdown-acciones">
+                <span>{noLeidas} sin leer</span>
+                <button
+                  type="button"
+                  className="alertas-btn-todas"
+                  onClick={onMarcarTodasLeidas}
+                  disabled={noLeidas === 0}
+                >
+                  Marcar todas como leídas
+                </button>
+              </div>
+
+              {cargando && alertas.length === 0 ? (
+                <div className="alertas-empty">Cargando alertas…</div>
+              ) : alertas.length === 0 ? (
                 <div className="alertas-empty">
                   Sin alertas registradas en la jornada de hoy.
                 </div>
@@ -208,14 +204,23 @@ export function AdminNavbar() {
                 <ul className="alertas-list">
                   {alertas.map((alerta) => {
                     const esPendiente = alerta.estado === 'Pendiente';
+                    const esNoLeida = !alerta.leida;
                     return (
                       <li
                         key={alerta.id}
-                        className={`alerta-item ${esPendiente ? 'pendiente' : 'resuelta'}`}
+                        className={`alerta-item ${esPendiente ? 'pendiente' : 'resuelta'} ${esNoLeida ? 'no-leida' : 'leida'}`}
                       >
                         <div className="alerta-item-top">
-                          <span className={`alerta-estado-tag ${esPendiente ? 'tag-warn' : 'tag-ok'}`}>
-                            {alerta.estado}
+                          <span className="alerta-item-estado">
+                            {esNoLeida && (
+                              <span
+                                className="alerta-no-leida-dot"
+                                aria-label="Alerta no leída"
+                              />
+                            )}
+                            <span className={`alerta-estado-tag ${esPendiente ? 'tag-warn' : 'tag-ok'}`}>
+                              {alerta.estado}
+                            </span>
                           </span>
                           <span className="alerta-hora">
                             {esPendiente
@@ -223,7 +228,29 @@ export function AdminNavbar() {
                               : `Ingresó ${alerta.actualizado_en || alerta.creado_en}`}
                           </span>
                         </div>
+
+                        <div className="alerta-item-datos">
+                          <span>
+                            <strong>{alerta.empleado_nombre}</strong>
+                            {' · '}DNI {alerta.empleado_dni}
+                          </span>
+                          <span>
+                            {alerta.turno_nombre}
+                            {' · '}Prog. {alerta.hora_inicio}
+                          </span>
+                        </div>
+
                         <p className="alerta-mensaje">{alerta.mensaje}</p>
+
+                        {esNoLeida && (
+                          <button
+                            type="button"
+                            className="alerta-btn-leer"
+                            onClick={() => onMarcarLeida(alerta.id)}
+                          >
+                            Marcar leída
+                          </button>
+                        )}
                       </li>
                     );
                   })}

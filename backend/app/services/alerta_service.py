@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.core.time_utils import obtener_timestamp_servidor
 from app.models.alerta_ausencia import AlertaAusenciaModel
 from app.models.asistencia import AsistenciaModel
 from app.models.empleado import EmpleadoModel
@@ -41,7 +42,7 @@ def _turno_en_ventana_alerta(turno: Turno, ahora: datetime) -> tuple[bool, datet
 
 def verificar_posibles_ausencias(db: Session, ahora: datetime | None = None) -> list[AlertaAusenciaModel]:
     """Evalúa turnos activos sin marcación tras 15 minutos y genera alertas únicas."""
-    momento_actual = ahora or datetime.now()
+    momento_actual = ahora or obtener_timestamp_servidor()
     turnos = db.query(Turno).all()
     if not turnos:
         return []

@@ -1,6 +1,5 @@
-from datetime import datetime
-
 from sqlalchemy import (
+    Boolean,
     Column,
     Date,
     DateTime,
@@ -11,6 +10,7 @@ from sqlalchemy import (
 )
 
 from app.core.database import Base
+from app.core.time_utils import obtener_timestamp_servidor
 
 
 class AlertaAusenciaModel(Base):
@@ -22,8 +22,10 @@ class AlertaAusenciaModel(Base):
     fecha = Column(Date, nullable=False, index=True)
     mensaje = Column(String(255), nullable=False)
     estado = Column(String(50), nullable=False, default="Pendiente")
-    creado_en = Column(DateTime, nullable=False, default=datetime.now)
-    actualizado_en = Column(DateTime, nullable=True, onupdate=datetime.now)
+    leida = Column(Boolean, nullable=False, default=False, index=True)
+    creado_en = Column(DateTime, nullable=False, default=obtener_timestamp_servidor)
+    # Se actualiza explícitamente al registrar el ingreso; marcar como leída no debe tocarlo.
+    actualizado_en = Column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("empleado_id", "turno_id", "fecha", name="uq_alerta_empleado_turno_fecha"),
