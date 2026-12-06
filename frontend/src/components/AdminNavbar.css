@@ -136,3 +136,154 @@
     justify-content: center;
   }
 }
+
+/* --- NOTIFICACIONES / ALERTAS DE AUSENCIA --- */
+.alertas-wrapper {
+  position: relative;
+}
+
+.alertas-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.alertas-bell-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.alertas-bell-btn.con-pendientes {
+  background-color: #fff7ed;
+  border-color: #fdba74;
+  color: #c2591b;
+}
+
+.alertas-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.alertas-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 360px;
+  max-height: 420px;
+  overflow-y: auto;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+}
+
+.alertas-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.alertas-count-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background-color: #ffedd5;
+  color: #c2591b;
+}
+
+.alertas-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.83rem;
+  color: #64748b;
+}
+
+.alertas-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.alerta-item {
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.alerta-item.pendiente {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+}
+
+.alerta-item.resuelta {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.alerta-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+
+.alerta-estado-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.15rem 0.48rem;
+  border-radius: 6px;
+}
+
+.tag-warn {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.tag-ok {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.alerta-hora {
+  font-size: 0.71rem;
+  color: #64748b;
+}
+
+.alerta-mensaje {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: #1e293b;
+}
