@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.api.alertas import router as alertas_router
 
 from app.core.database import engine, Base
 from app.models.empleado import EmpleadoModel
@@ -44,6 +45,7 @@ app.include_router(empleados_router)
 app.include_router(asistencia_router)  # <-- Registrar router
 app.include_router(turnos_router)
 app.include_router(planilla_router, prefix="/api/v1")
+app.include_router(alertas_router)
 
 
 @app.get("/health")
