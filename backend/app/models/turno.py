@@ -21,7 +21,15 @@ class Turno(Base):
 
     def evaluar_puntualidad(self, hora_marcaje: time) -> str:
         """Retorna 'A tiempo' si marca hasta la hora límite exacta, o 'Tardanza' si la supera."""
-        limite = self.obtener_hora_limite()
+        tolerancia = self.tolerancia_minutos if self.tolerancia_minutos is not None else 5
+        hoy = date.today()
+        dt_limite = datetime.combine(hoy, self.hora_inicio) + timedelta(minutes=tolerancia)
         # Normalizamos segundos a 0 para respetar el minuto exacto (ej. 06:05)
         marcaje_sin_seg = hora_marcaje.replace(second=0, microsecond=0)
-        return "A tiempo" if marcaje_sin_seg <= limite else "Tardanza"
+        dia_marcaje = (
+            hoy + timedelta(days=1)
+            if self.hora_inicio > self.hora_fin and marcaje_sin_seg < self.hora_fin
+            else hoy
+        )
+        dt_marcaje = datetime.combine(dia_marcaje, marcaje_sin_seg)
+        return "A tiempo" if dt_marcaje <= dt_limite else "Tardanza"
