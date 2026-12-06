@@ -181,12 +181,6 @@ export default function AdminTurnosPage() {
     }
   };
 
-  const cerrarSesion = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('token_admin');
-    window.location.href = '/';
-  };
-
   const renderIconoTurno = (nombre: string, index: number) => {
     const lower = nombre.toLowerCase();
     if (lower.includes('mañana') || index === 0) return <IconosAdmin.SolManana />;

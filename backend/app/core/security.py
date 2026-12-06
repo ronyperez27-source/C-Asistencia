@@ -45,6 +45,16 @@ def get_current_user(
     return payload
 
 
+def get_current_admin(payload: dict = Depends(get_current_user)) -> dict:
+    """Exige que el JWT pertenezca a un usuario con rol ADMIN."""
+    if payload.get("rol") != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso restringido únicamente a administradores",
+        )
+    return payload
+
+
 class SecurityManager:
     @staticmethod
     def hash_password(password: str) -> str:

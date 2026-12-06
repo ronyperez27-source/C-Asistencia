@@ -2,7 +2,7 @@ import React from 'react';
 import './AdminLayout.css';
 
 interface AdminLayoutProps {
-  paginaActiva: 'turnos' | 'empleados' | 'planilla';
+  paginaActiva: 'turnos' | 'empleados' | 'asistencias' | 'planilla';
   titulo?: string;
   subtitulo?: string;
   children: React.ReactNode;

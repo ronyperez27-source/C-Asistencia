@@ -213,6 +213,46 @@ def test_cierre_calcula_tardanza_y_descuento(db_session):
     assert data[0]["monto_descuento"] == 3.0
 
 
+def test_cierre_omite_tardanza_justificada(db_session):
+    empleado = _crear_empleado(
+        db_session,
+        dni="70000007",
+        nombres="Tardanza Justificada",
+        tarifa_hora=12.0,
+    )
+    _crear_turno_manana(db_session)
+
+    db_session.add_all(
+        [
+            AsistenciaModel(
+                empleado_id=empleado.id,
+                fecha_hora=datetime(2026, 11, 15, 6, 15),
+                tipo_evento="ENTRADA",
+                estado="Tardanza",
+                justificado=True,
+                fecha_justificacion=datetime(2026, 11, 15, 8, 0),
+                motivo_justificacion="Permiso autorizado",
+            ),
+            AsistenciaModel(
+                empleado_id=empleado.id,
+                fecha_hora=datetime(2026, 11, 15, 14, 0),
+                tipo_evento="SALIDA",
+                estado="Completado",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    respuesta = client.get(_url_cierre(), headers=_headers_autenticados())
+
+    assert respuesta.status_code == 200
+    data = respuesta.json()
+    assert len(data) == 1
+    assert data[0]["horas_trabajadas"] == 7.75
+    assert data[0]["minutos_tardanza"] == 0
+    assert data[0]["monto_descuento"] == 0.0
+
+
 def test_cierre_excluye_empleados_inactivos(db_session):
     _crear_empleado(
         db_session,

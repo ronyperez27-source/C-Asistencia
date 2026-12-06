@@ -3,6 +3,7 @@ import { LoginPage } from './pages/LoginPage';
 import MarcajeKiosco from './pages/MarcajeKiosco';
 import AdminTurnosPage from './pages/AdminTurnosPage';
 import AdminEmpleadosPage from './pages/AdminEmpleadosPage';
+import AdminAsistenciasPage from './pages/AdminAsistenciasPage';
 import AdminPlanillaPage from './pages/AdminPlanillaPage';
 import { AdminNavbar } from './components/AdminNavbar';
 
@@ -45,6 +46,14 @@ function App() {
     return (
       <RutaProtegida>
         <AdminEmpleadosPage />
+      </RutaProtegida>
+    );
+  }
+
+  if (rutaActual === '/admin/asistencias') {
+    return (
+      <RutaProtegida>
+        <AdminAsistenciasPage />
       </RutaProtegida>
     );
   }
