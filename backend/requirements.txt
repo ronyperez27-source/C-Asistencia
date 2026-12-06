@@ -1,2 +1,25 @@
+# Runtime del backend (Linux / Render)
+fastapi==0.162.4
+uvicorn==0.54.0
+sqlalchemy==2.1.8
+pydantic==2.14.3
+pydantic-settings==2.16.3
+
+# Autenticación JWT y hashing de contraseñas
+python-jose[cryptography]==3.5.0
+bcrypt==5.0.0
+
+# Base de datos PostgreSQL (Neon / Render)
+psycopg2-binary==2.9.13
+
+# Variables de entorno, formularios y zonas horarias
+python-dotenv==1.2.4
+python-multipart==0.0.33
+tzdata==2026.6
+
+# Reportes de planilla (Excel y PDF)
 openpyxl==3.1.5
 reportlab==5.1.0
+
+# SQL Server local (solo Windows; en Linux/Render se usa PostgreSQL)
+pyodbc==5.5.0; sys_platform == "win32"
