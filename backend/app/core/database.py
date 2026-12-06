@@ -6,8 +6,18 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
+
+def _normalizar_database_url(url: str) -> str:
+    """Usa psycopg2 para PostgreSQL (Neon/Render) si la URL no fija un driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://"):]
+    return url
+
+
 if settings.DATABASE_URL:
-    SQLALCHEMY_DATABASE_URL = settings.DATABASE_URL
+    SQLALCHEMY_DATABASE_URL = _normalizar_database_url(settings.DATABASE_URL)
 elif (
     settings.DB_SERVER
     and settings.DB_NAME
