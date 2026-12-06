@@ -5,7 +5,6 @@ import AdminTurnosPage from './pages/AdminTurnosPage';
 import AdminEmpleadosPage from './pages/AdminEmpleadosPage';
 import AdminAsistenciasPage from './pages/AdminAsistenciasPage';
 import AdminPlanillaPage from './pages/AdminPlanillaPage';
-import { AdminNavbar } from './components/AdminNavbar';
 
 function RutaProtegida({ children }: { children: ReactNode }) {
   const autenticado = Boolean(
@@ -19,12 +18,7 @@ function RutaProtegida({ children }: { children: ReactNode }) {
   }, [autenticado]);
 
   if (!autenticado) return null;
-  return (
-    <>
-      <AdminNavbar />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
 
 function App() {
@@ -32,6 +26,14 @@ function App() {
 
   if (rutaActual === '/marcaje') {
     return <MarcajeKiosco />;
+  }
+
+  if (rutaActual === '/admin' || rutaActual === '/admin/') {
+    return (
+      <RutaProtegida>
+        <AdminAsistenciasPage />
+      </RutaProtegida>
+    );
   }
 
   if (rutaActual === '/admin/turnos') {

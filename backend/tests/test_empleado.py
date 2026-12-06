@@ -95,3 +95,86 @@ def test_actualizar_empleado():
     assert res.status_code == 200
     assert res.json()["cargo"] == "Supervisor"
     assert res.json()["tarifa_hora"] == 15.0
+
+
+def test_crear_empleado_con_turno_y_cambiar_turno_y_estado():
+    from datetime import time
+    from app.core.security import SecurityManager
+    from app.models.turno import Turno
+
+    db = TestingSessionLocal()
+    t1 = Turno(nombre="Mañana", hora_inicio=time(6, 0), hora_fin=time(14, 0), tolerancia_minutos=5)
+    t2 = Turno(nombre="Tarde", hora_inicio=time(14, 0), hora_fin=time(22, 0), tolerancia_minutos=5)
+    db.add_all([t1, t2])
+    db.commit()
+    db.refresh(t1)
+    db.refresh(t2)
+    t1_id, t2_id = t1.id, t2.id
+    db.close()
+
+    # Crear con turno_id
+    res_create = client.post(
+        "/api/v1/empleados/",
+        json={
+            "dni": "72345678",
+            "nombres": "María Gómez",
+            "cargo": "Empleado",
+            "tarifa_hora": 12.0,
+            "turno_id": t1_id,
+        },
+    )
+    assert res_create.status_code == 201
+    emp = res_create.json()
+    assert emp["turno_id"] == t1_id
+    assert emp["turno_nombre"] == "Mañana"
+    assert emp["activo"] is True
+
+    # Sin token -> 401 en endpoints protegidos
+    assert client.patch(f"/api/v1/empleados/{emp['id']}/turno", json={"turno_id": t2_id}).status_code == 401
+    assert client.patch(f"/api/v1/empleados/{emp['id']}/estado", json={"activo": False}).status_code == 401
+
+    token_admin = SecurityManager.create_access_token({"sub": "admin", "rol": "ADMIN"})
+    headers = {"Authorization": f"Bearer {token_admin}"}
+
+    # Cambiar turno a Tarde
+    res_turno = client.patch(
+        f"/api/v1/empleados/{emp['id']}/turno",
+        headers=headers,
+        json={"turno_id": t2_id},
+    )
+    assert res_turno.status_code == 200
+    assert res_turno.json()["turno_id"] == t2_id
+    assert res_turno.json()["turno_nombre"] == "Tarde"
+
+    # Turno inexistente -> 404
+    res_turno_404 = client.patch(
+        f"/api/v1/empleados/{emp['id']}/turno",
+        headers=headers,
+        json={"turno_id": 9999},
+    )
+    assert res_turno_404.status_code == 404
+
+    # Desactivar trabajador
+    res_desactivar = client.patch(
+        f"/api/v1/empleados/{emp['id']}/estado",
+        headers=headers,
+        json={"activo": False},
+    )
+    assert res_desactivar.status_code == 200
+    assert res_desactivar.json()["activo"] is False
+
+    # Listado refleja turno_nombre y activo=False
+    lista = client.get("/api/v1/empleados/").json()
+    assert len(lista) == 1
+    assert lista[0]["turno_id"] == t2_id
+    assert lista[0]["turno_nombre"] == "Tarde"
+    assert lista[0]["activo"] is False
+
+    # Reactivar trabajador
+    res_activar = client.patch(
+        f"/api/v1/empleados/{emp['id']}/estado",
+        headers=headers,
+        json={"activo": True},
+    )
+    assert res_activar.status_code == 200
+    assert res_activar.json()["activo"] is True

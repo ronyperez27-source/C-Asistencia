@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminLayout from '../components/AdminLayout';
 import './AdminTurnosPage.css';
 
 interface TurnoConfig {
@@ -189,16 +190,15 @@ export default function AdminTurnosPage() {
   };
 
   return (
-    <div className="admin-page">
-      <main className="admin-main">
-        {alerta && (
-          <div className={`admin-alerta ${alerta.tipo === 'ok' ? 'alerta-ok' : 'alerta-error'}`}>
-            <IconosAdmin.Check />
-            <span>{alerta.texto}</span>
-          </div>
-        )}
+    <AdminLayout paginaActiva="turnos">
+      {alerta && (
+        <div className={`admin-alerta ${alerta.tipo === 'ok' ? 'alerta-ok' : 'alerta-error'}`}>
+          <IconosAdmin.Check />
+          <span>{alerta.texto}</span>
+        </div>
+      )}
 
-        <div className="turnos-grid">
+      <div className="turnos-grid">
           {turnos.map((turno, index) => {
             const limiteCalculado = calcularLimite(turno.hora_inicio, turno.tolerancia_minutos);
 
@@ -266,13 +266,12 @@ export default function AdminTurnosPage() {
               </article>
             );
           })}
-        </div>
-      </main>
+      </div>
 
       <footer className="admin-footer">
         <span>EL HUAMANGUINO — Estación de Servicios</span>
         <span>Sistema de Gestión de Asistencia y Planillas</span>
       </footer>
-    </div>
+    </AdminLayout>
   );
 }

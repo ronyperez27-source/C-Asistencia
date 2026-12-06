@@ -7,30 +7,79 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
+  width: 100%;
 }
 
-/* ── Barra de filtros ───────────────────────────────────────── */
-.planilla-filtros {
-  display: block;
+/* ── Controles: consulta y exportación separados ────────────── */
+.planilla-controles {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.planilla-filtros,
+.planilla-exportar {
+  display: flex;
+  flex-direction: column;
   padding: 1rem 1.25rem;
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dbe3ee;
   border-radius: 14px;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 12px 28px -24px rgba(2, 6, 23, 0.45);
+  min-width: 0;
+}
+
+.planilla-exportar {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+}
+
+.planilla-bloque__encabezado {
+  margin-bottom: 0.9rem;
+}
+
+.planilla-bloque__eyebrow {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.planilla-bloque__titulo {
+  margin: 0;
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--brand-navy-900, #0f172a);
+}
+
+.planilla-bloque__desc {
+  margin: 0.35rem 0 0;
+  max-width: 34ch;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #64748b;
 }
 
 .planilla-filtros__barra {
   display: flex;
   align-items: flex-end;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.85rem;
+  min-width: 0;
 }
 
 .planilla-filtros__campo {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  width: 160px;
+  width: 170px;
   min-width: 0;
 }
 
@@ -147,12 +196,15 @@
   background-color: #991b1b;
 }
 
-.planilla-filtros__acciones {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
+.planilla-exportar__acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: auto;
+}
+
+.planilla-exportar__acciones .planilla-btn {
+  width: 100%;
 }
 
 .planilla-btn__label--corta {
@@ -227,6 +279,11 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
+  min-width: 0;
+}
+
+.planilla-resumen > * {
+  min-width: 0;
 }
 
 .planilla-card {
@@ -241,7 +298,14 @@
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 12px 26px -24px rgba(2, 6, 23, 0.4);
+  transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.planilla-card:hover {
+  transform: translateY(-1px);
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-hover, 0 24px 50px -24px rgba(2, 6, 23, 0.34));
 }
 
 .planilla-card::before {
@@ -315,11 +379,12 @@
 }
 
 .planilla-card__value {
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #0f172a;
+  color: var(--brand-navy-900, #0f172a);
   font-variant-numeric: tabular-nums;
 }
 
@@ -374,9 +439,11 @@
 
 .planilla-tabla__title {
   margin: 0;
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
   font-size: 1.05rem;
   font-weight: 800;
-  color: #0f172a;
+  letter-spacing: -0.02em;
+  color: var(--brand-navy-900, #0f172a);
 }
 
 .planilla-tabla__subtitle {
@@ -669,6 +736,10 @@
 }
 
 @media (max-width: 960px) {
+  .planilla-controles {
+    grid-template-columns: 1fr;
+  }
+
   .planilla-filtros__barra {
     flex-wrap: wrap;
   }
@@ -677,16 +748,11 @@
     flex: 1 1 150px;
     width: auto;
   }
-
-  .planilla-filtros__acciones {
-    flex: 1 1 100%;
-    margin-left: 0;
-    justify-content: flex-end;
-  }
 }
 
 @media (max-width: 640px) {
-  .planilla-filtros {
+  .planilla-filtros,
+  .planilla-exportar {
     padding: 0.9rem 1rem;
   }
 
@@ -713,9 +779,7 @@
     grid-column: 1 / -1;
   }
 
-  .planilla-filtros__acciones {
-    grid-column: 1 / -1;
-    display: grid;
+  .planilla-exportar__acciones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
@@ -760,7 +824,7 @@
     grid-template-columns: 1fr;
   }
 
-  .planilla-filtros__acciones {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .planilla-exportar__acciones {
+    grid-template-columns: 1fr;
   }
 }

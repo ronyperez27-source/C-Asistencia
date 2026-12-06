@@ -14,3 +14,12 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     rol: str
+
+
+class CambiarPasswordRequest(BaseModel):
+    password_actual: str = Field(..., min_length=1)
+    password_nueva: str = Field(..., min_length=6)
+
+
+class CambiarPasswordResponse(BaseModel):
+    mensaje: str

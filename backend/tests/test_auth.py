@@ -28,6 +28,10 @@ class FakeUsuarioRepository(IUsuarioRepository):
     def get_by_username(self, username: str):
         return self.usuarios.get(username)
 
+    def update_password(self, usuario: Usuario, nuevo_hash: str) -> Usuario:
+        usuario.password_hash = nuevo_hash
+        return usuario
+
 def _crear_captcha_valido():
     reto = SecurityManager.generate_captcha()
     return reto["captcha_token"], reto["pregunta"]
@@ -91,3 +95,93 @@ def test_login_usuario_sin_rol_admin():
             )
         )
     assert exc.value.status_code == 403
+
+
+def test_cambiar_password_admin_endpoint_exitoso_y_validaciones():
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.core.database import Base, get_db
+    from app.main import app
+
+    engine_test = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine_test)
+    Base.metadata.create_all(bind=engine_test)
+
+    db = TestingSession()
+    admin = Usuario(
+        username="admin_test",
+        password_hash=SecurityManager.hash_password("ClaveInicial123"),
+        rol="ADMIN",
+        activo=True,
+    )
+    db.add(admin)
+    db.commit()
+
+    def override_get_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    prev = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+
+    try:
+        # Sin token -> 401
+        r_unauth = client.patch(
+            "/api/v1/auth/cambiar-password",
+            json={"password_actual": "ClaveInicial123", "password_nueva": "NuevaClave456"},
+        )
+        assert r_unauth.status_code == 401
+
+        # Token no admin -> 403
+        token_operador = SecurityManager.create_access_token({"sub": "op", "rol": "OPERADOR"})
+        r_forb = client.patch(
+            "/api/v1/auth/cambiar-password",
+            headers={"Authorization": f"Bearer {token_operador}"},
+            json={"password_actual": "ClaveInicial123", "password_nueva": "NuevaClave456"},
+        )
+        assert r_forb.status_code == 403
+
+        token_admin = SecurityManager.create_access_token({"sub": "admin_test", "rol": "ADMIN"})
+        headers = {"Authorization": f"Bearer {token_admin}"}
+
+        # Contraseña nueva menor a 6 caracteres -> 422
+        r_corta = client.patch(
+            "/api/v1/auth/cambiar-password",
+            headers=headers,
+            json={"password_actual": "ClaveInicial123", "password_nueva": "12345"},
+        )
+        assert r_corta.status_code == 422
+
+        # Contraseña actual incorrecta -> 400
+        r_mala = client.patch(
+            "/api/v1/auth/cambiar-password",
+            headers=headers,
+            json={"password_actual": "Incorrecta", "password_nueva": "NuevaClave456"},
+        )
+        assert r_mala.status_code == 400
+
+        # Cambio exitoso -> 200 y hash actualizado en BD
+        r_ok = client.patch(
+            "/api/v1/auth/cambiar-password",
+            headers=headers,
+            json={"password_actual": "ClaveInicial123", "password_nueva": "NuevaClave456"},
+        )
+        assert r_ok.status_code == 200
+        db.refresh(admin)
+        assert SecurityManager.verify_password("NuevaClave456", admin.password_hash)
+    finally:
+        if prev is None:
+            app.dependency_overrides.pop(get_db, None)
+        else:
+            app.dependency_overrides[get_db] = prev
+        db.close()
+        Base.metadata.drop_all(bind=engine_test)

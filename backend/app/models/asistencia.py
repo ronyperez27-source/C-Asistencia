@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, false
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -19,7 +19,7 @@ class AsistenciaModel(Base):
         Boolean,
         nullable=False,
         default=False,
-        server_default=text("0"),
+        server_default=false(),
     )
     justificado_por_id = Column(
         Integer,

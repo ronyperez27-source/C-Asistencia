@@ -13,6 +13,34 @@ from app.services.planilla_service import PlanillaService
 
 
 ESTADOS_JUSTIFICABLES = ("Tardanza", "Falta")
+MAX_HORAS_DOBLE_TURNO = 18
+VENTANA_ANTICIPACION_ENTRADA_MIN = 60
+
+
+def _validar_ventana_entrada_turno(turno: Turno, timestamp_servidor: datetime) -> None:
+    """Valida que la ENTRADA esté entre 60 min antes de hora_inicio y hora_fin."""
+    fecha_base = timestamp_servidor.date()
+    inicio = turno.hora_inicio
+    fin = turno.hora_fin
+    cruza_medianoche = inicio > fin
+
+    for delta_dias in (-1, 0, 1):
+        fecha_inicio = fecha_base + timedelta(days=delta_dias)
+        dt_inicio = datetime.combine(fecha_inicio, inicio)
+        fecha_fin = fecha_inicio + timedelta(days=1) if cruza_medianoche else fecha_inicio
+        dt_fin = datetime.combine(fecha_fin, fin)
+
+        ventana_inicio = dt_inicio - timedelta(minutes=VENTANA_ANTICIPACION_ENTRADA_MIN)
+        if ventana_inicio <= timestamp_servidor <= dt_fin:
+            return
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=(
+            f"Fuera de horario permitido para su turno asignado "
+            f"({turno.nombre}: {inicio.strftime('%H:%M')} - {fin.strftime('%H:%M')})."
+        ),
+    )
 
 
 def _obtener_turnos(db: Session) -> list[Turno]:
@@ -31,9 +59,13 @@ def _obtener_turnos(db: Session) -> list[Turno]:
     ]
 
 
-def _determinar_estado_entrada(db: Session, hora_marcaje: time) -> str:
-    """Evalúa puntualidad contra los turnos configurados ('A tiempo' o 'Tardanza')."""
-    turnos = _obtener_turnos(db)
+def _determinar_estado_entrada(
+    db: Session,
+    hora_marcaje: time,
+    turno_asignado: Turno | None = None,
+) -> str:
+    """Evalúa puntualidad contra el turno asignado o los turnos configurados ('A tiempo' o 'Tardanza')."""
+    turnos = [turno_asignado] if turno_asignado is not None else _obtener_turnos(db)
 
     for turno in turnos:
         inicio = turno.hora_inicio
@@ -231,8 +263,7 @@ def registrar_marca(
     empleado = (
         db.query(EmpleadoModel)
         .filter(
-            (EmpleadoModel.codigo_qr == codigo_limpio) | (EmpleadoModel.dni == codigo_limpio),
-            EmpleadoModel.activo == True,
+            (EmpleadoModel.codigo_qr == codigo_limpio) | (EmpleadoModel.dni == codigo_limpio)
         )
         .first()
     )
@@ -240,22 +271,34 @@ def registrar_marca(
     if not empleado:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Código no registrado o trabajador inactivo. No se generó registro.",
+            detail="Código no registrado. No se generó registro.",
         )
 
-    inicio_dia = datetime.combine(timestamp_servidor.date(), time.min)
+    if not empleado.activo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="El trabajador se encuentra inactivo",
+        )
+
     ultimo_registro = (
         db.query(AsistenciaModel)
         .filter(
             AsistenciaModel.empleado_id == empleado.id,
-            AsistenciaModel.fecha_hora >= inicio_dia,
+            AsistenciaModel.fecha_hora <= timestamp_servidor,
         )
-        .order_by(AsistenciaModel.fecha_hora.desc())
+        .order_by(AsistenciaModel.fecha_hora.desc(), AsistenciaModel.id.desc())
         .first()
     )
 
+    limite_doble_turno = timedelta(hours=MAX_HORAS_DOBLE_TURNO)
+    tiene_entrada_abierta = (
+        ultimo_registro is not None
+        and ultimo_registro.tipo_evento == "ENTRADA"
+        and (timestamp_servidor - ultimo_registro.fecha_hora) <= limite_doble_turno
+    )
+
     if tipo_evento == "ENTRADA":
-        if ultimo_registro and ultimo_registro.tipo_evento == "ENTRADA":
+        if tiene_entrada_abierta:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"{empleado.nombres} ya tiene una ENTRADA abierta. Debe registrar SALIDA.",
@@ -265,17 +308,31 @@ def registrar_marca(
         if not ultimo_registro or ultimo_registro.tipo_evento != "ENTRADA":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"{empleado.nombres} no tiene una ENTRADA previa registrada hoy.",
+                detail=f"{empleado.nombres} no tiene una ENTRADA previa abierta.",
+            )
+        if (timestamp_servidor - ultimo_registro.fecha_hora) > limite_doble_turno:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Han transcurrido más de {MAX_HORAS_DOBLE_TURNO} horas desde la última "
+                    f"ENTRADA de {empleado.nombres}. Contacte al administrador."
+                ),
             )
         evento_final = "SALIDA"
     else:
-        if ultimo_registro and ultimo_registro.tipo_evento == "ENTRADA":
+        if tiene_entrada_abierta:
             evento_final = "SALIDA"
         else:
             evento_final = "ENTRADA"
 
     if evento_final == "ENTRADA":
-        estado = _determinar_estado_entrada(db, timestamp_servidor.time())
+        turno_asignado_id = getattr(empleado, "turno_id", None)
+        turno_asignado = None
+        if turno_asignado_id is not None:
+            turno_asignado = db.query(Turno).filter(Turno.id == turno_asignado_id).first()
+            if turno_asignado is not None:
+                _validar_ventana_entrada_turno(turno_asignado, timestamp_servidor)
+        estado = _determinar_estado_entrada(db, timestamp_servidor.time(), turno_asignado)
     else:
         estado = "Completado"
 
