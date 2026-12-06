@@ -260,13 +260,24 @@ export function AdminNavbar({
           )}
         </div>
 
-        <a href="/marcaje" className="unified-btn-kiosco">
+        <a
+          href="/marcaje"
+          className="unified-btn-kiosco"
+          title="Ir a Kiosco"
+          aria-label="Ir a Kiosco"
+        >
           <IconosNav.Kiosco />
-          <span>Ir a Kiosco</span>
+          <span className="unified-btn-label">Ir a Kiosco</span>
         </a>
-        <button type="button" onClick={cerrarSesion} className="unified-btn-salir">
+        <button
+          type="button"
+          onClick={cerrarSesion}
+          className="unified-btn-salir"
+          title="Cerrar Sesión"
+          aria-label="Cerrar Sesión"
+        >
           <IconosNav.Salir />
-          <span>Cerrar Sesión</span>
+          <span className="unified-btn-label">Cerrar Sesión</span>
         </button>
       </div>
     </header>

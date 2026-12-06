@@ -52,9 +52,10 @@
 
 .emp-form__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
   font-weight: 800;
   color: #0f172a;
+  min-width: 0;
 }
 
 .emp-form__field {
@@ -80,6 +81,7 @@
 .emp-form__input,
 .emp-form__select {
   width: 100%;
+  min-width: 0;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
@@ -435,6 +437,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.emp-tabla__header > div {
+  min-width: 0;
 }
 
 .emp-tabla__header-icon {
@@ -499,6 +507,7 @@
 
 .emp-tabla table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 0.88rem;
   color: #0f172a;
@@ -836,14 +845,28 @@
 
 .emp-page__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 1.5rem;
   align-items: start;
   margin-bottom: 2rem;
+  min-width: 0;
 }
 
-@media (max-width: 720px) {
+.emp-page__grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
   .emp-page__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .emp-page__grid > *:first-child {
+    grid-column: span 7 / span 7;
+  }
+
+  .emp-page__grid > *:last-child {
+    grid-column: span 5 / span 5;
   }
 }

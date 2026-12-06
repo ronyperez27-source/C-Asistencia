@@ -134,8 +134,9 @@
 /* --- TARJETAS DE TURNOS --- */
 .turnos-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
+  min-width: 0;
 }
 
 @media (max-width: 920px) {
@@ -155,6 +156,7 @@
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .turno-card-header {
@@ -287,7 +289,38 @@
   padding: 1rem 2.5rem;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
   font-size: 0.75rem;
   color: #94a3b8;
   font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .admin-alerta {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 0.84rem;
+  }
+
+  .admin-footer {
+    padding: 1rem 1.25rem;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .turnos-grid {
+    gap: 1rem;
+  }
+
+  .turno-card {
+    padding: 1.25rem;
+    border-radius: 14px;
+  }
+
+  .turno-card-header h2 {
+    font-size: 1.12rem;
+  }
 }

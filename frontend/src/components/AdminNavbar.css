@@ -1,4 +1,6 @@
 .unified-topbar {
+  width: 100%;
+  max-width: 100vw;
   background-color: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   padding: 0.85rem 2.25rem;
@@ -17,11 +19,19 @@
   display: flex;
   align-items: center;
   gap: 0.95rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.unified-brand > div:last-child {
+  min-width: 0;
 }
 
 .unified-logo {
   height: 44px;
   width: auto;
+  max-width: 100%;
+  flex-shrink: 0;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
@@ -38,13 +48,19 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #c2591b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .unified-title {
   display: block;
-  font-size: 1.02rem;
+  font-size: clamp(0.88rem, 2.2vw, 1.02rem);
   font-weight: 800;
   color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* --- PESTAÑAS DE MÓDULOS --- */
@@ -56,6 +72,18 @@
   padding: 0.3rem;
   border-radius: 10px;
   border: 1px solid #e2e8f0;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.unified-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .unified-nav-link {
@@ -69,6 +97,8 @@
   color: #475569;
   text-decoration: none;
   transition: all 0.18s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .unified-nav-link:hover {
@@ -87,12 +117,14 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  flex-shrink: 0;
 }
 
 .unified-btn-kiosco,
 .unified-btn-salir {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.42rem;
   padding: 0.52rem 0.92rem;
   border-radius: 8px;
@@ -101,6 +133,12 @@
   text-decoration: none;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.unified-btn-label {
+  display: inline;
 }
 
 .unified-btn-kiosco {
@@ -128,12 +166,128 @@
 
 @media (max-width: 960px) {
   .unified-topbar {
-    padding: 0.85rem 1.25rem;
+    padding: 0.75rem 1.25rem;
+    gap: 0.65rem;
   }
+
   .unified-nav {
     order: 3;
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
+  }
+}
+
+/* ── Móvil / tablet compacta (< 768px) ──────────────────────── */
+@media (max-width: 767px) {
+  .unified-topbar {
+    padding: 0.6rem 0.85rem;
+    row-gap: 0.55rem;
+    column-gap: 0.5rem;
+  }
+
+  .unified-brand {
+    gap: 0.55rem;
+  }
+
+  .unified-logo {
+    height: 34px;
+  }
+
+  .unified-divider {
+    display: none;
+  }
+
+  .unified-eyebrow {
+    display: none;
+  }
+
+  .unified-title {
+    font-size: 0.9rem;
+  }
+
+  .unified-actions {
+    gap: 0.4rem;
+  }
+
+  .unified-nav {
+    padding: 0.25rem;
+  }
+
+  .unified-nav-link {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .unified-btn-kiosco,
+  .unified-btn-salir {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .alertas-bell-btn {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ── Pantallas muy pequeñas (360px) ─────────────────────────── */
+@media (max-width: 560px) {
+  .unified-title {
+    max-width: 42vw;
+  }
+
+  .unified-btn-label {
+    display: none;
+  }
+
+  .unified-btn-kiosco,
+  .unified-btn-salir {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .unified-nav-link {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  .unified-nav-link svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* El panel de alertas se ancla al viewport para no desbordar. */
+  .alertas-dropdown {
+    position: fixed;
+    top: 7.25rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: calc(100vh - 8.25rem);
+  }
+}
+
+@media (max-width: 380px) {
+  .unified-topbar {
+    padding-inline: 0.65rem;
+  }
+
+  .unified-logo {
+    height: 30px;
+  }
+
+  .unified-title {
+    font-size: 0.82rem;
+    max-width: 38vw;
+  }
+
+  .unified-btn-kiosco,
+  .unified-btn-salir,
+  .alertas-bell-btn {
+    width: 34px;
+    height: 34px;
   }
 }
 
@@ -195,8 +349,8 @@
   position: absolute;
   right: 0;
   top: calc(100% + 10px);
-  width: 360px;
-  max-height: 420px;
+  width: min(360px, calc(100vw - 1.5rem));
+  max-height: min(420px, calc(100vh - 6rem));
   overflow-y: auto;
   background-color: #ffffff;
   border: 1px solid #e2e8f0;

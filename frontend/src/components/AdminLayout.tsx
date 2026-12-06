@@ -42,22 +42,14 @@ export default function AdminLayout({
         onRecargar={recargar}
       />
 
-      <main className="admin-layout-main" style={{ maxWidth: '1240px', margin: '0 auto', padding: '1.75rem 1.5rem' }}>
+      <main className="admin-layout-main">
         {(titulo || subtitulo) && (
-          <div className="admin-layout-header" style={{ marginBottom: '1.5rem' }}>
-            {titulo && (
-              <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                {titulo}
-              </h1>
-            )}
-            {subtitulo && (
-              <p style={{ fontSize: '0.92rem', color: '#64748b', margin: '0.35rem 0 0' }}>
-                {subtitulo}
-              </p>
-            )}
+          <div className="admin-layout-header">
+            {titulo && <h1 className="admin-layout-title">{titulo}</h1>}
+            {subtitulo && <p className="admin-layout-subtitle">{subtitulo}</p>}
           </div>
         )}
-        {children}
+        <div className="admin-layout-content">{children}</div>
       </main>
 
       <AlertaToast toasts={toasts} onClose={cerrarToast} />
