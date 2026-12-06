@@ -1,11 +1,12 @@
 import { UserPlus, UserCheck } from 'lucide-react';
-import type { FormData, FormErrors } from './empleado.types';
+import type { FormData, FormErrors, TurnoOption } from './empleado.types';
 import { CARGOS_OPERATIVOS } from './empleado.types';
 import './empleados.css';
 
 interface Props {
   form: FormData;
   errors: FormErrors;
+  turnos: TurnoOption[];
   enviando: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onDniKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -15,6 +16,7 @@ interface Props {
 export default function EmpleadoForm({
   form,
   errors,
+  turnos,
   enviando,
   onChange,
   onDniKeyDown,
@@ -90,6 +92,30 @@ export default function EmpleadoForm({
             ))}
           </select>
           {errors.cargo && <span className="emp-form__error">{errors.cargo}</span>}
+        </div>
+
+        {/* ── Turno Asignado ── */}
+        <div className="emp-form__field">
+          <label htmlFor="turno_id" className="emp-form__label">
+            Turno Asignado
+          </label>
+          <select
+            id="turno_id"
+            name="turno_id"
+            value={form.turno_id}
+            onChange={onChange}
+            className="emp-form__select"
+          >
+            <option value="">— Sin turno fijo (libre) —</option>
+            {turnos.map((t) => (
+              <option key={t.id} value={String(t.id)}>
+                {t.nombre} ({t.hora_inicio.slice(0, 5)} - {t.hora_fin.slice(0, 5)})
+              </option>
+            ))}
+          </select>
+          <span className="emp-form__hint">
+            Si asignas un turno, el kiosco validará la ventana de entrada de ese horario.
+          </span>
         </div>
 
         {/* ── Tarifa por Hora ── */}

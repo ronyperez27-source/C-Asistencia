@@ -4,8 +4,13 @@ import AdminLayout from '../components/AdminLayout';
 import EmpleadoForm from '../components/empleados/EmpleadoForm';
 import FotocheckCard from '../components/empleados/FotocheckCard';
 import EmpleadosTable from '../components/empleados/EmpleadosTable';
-import type { EmpleadoResponse, FormData, FormErrors } from '../components/empleados/empleado.types';
-import { FORM_INICIAL, API_EMPLEADOS } from '../components/empleados/empleado.types';
+import type {
+  EmpleadoResponse,
+  FormData,
+  FormErrors,
+  TurnoOption,
+} from '../components/empleados/empleado.types';
+import { FORM_INICIAL, API_EMPLEADOS, API_TURNOS } from '../components/empleados/empleado.types';
 import '../components/empleados/empleados.css';
 
 // ─── Tipos internos ───────────────────────────────────────────────────────────
@@ -30,15 +35,17 @@ function buildHeaders(): HeadersInit {
 
 export default function AdminEmpleadosPage() {
   const [empleados, setEmpleados] = useState<EmpleadoResponse[]>([]);
+  const [turnos, setTurnos] = useState<TurnoOption[]>([]);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [actualizandoId, setActualizandoId] = useState<number | null>(null);
 
   const [form, setForm] = useState<FormData>(FORM_INICIAL);
   const [errors, setErrors] = useState<FormErrors>({});
   const [alerta, setAlerta] = useState<Alerta>({ kind: null });
   const [fotocheckEmpleado, setFotocheckEmpleado] = useState<EmpleadoResponse | null>(null);
 
-  // ── Carga de empleados ────────────────────────────────────────────────────
+  // ── Carga de empleados y turnos ───────────────────────────────────────────
 
   const cargarEmpleados = async () => {
     try {
@@ -54,8 +61,21 @@ export default function AdminEmpleadosPage() {
     }
   };
 
+  const cargarTurnos = async () => {
+    try {
+      const res = await fetch(API_TURNOS, { headers: buildHeaders() });
+      if (res.ok) {
+        const data: TurnoOption[] = await res.json();
+        setTurnos(data);
+      }
+    } catch (err) {
+      console.error('Error al cargar turnos:', err);
+    }
+  };
+
   useEffect(() => {
-    cargarEmpleados();
+    void cargarEmpleados();
+    void cargarTurnos();
   }, []);
 
   // ── Validación cliente ────────────────────────────────────────────────────
@@ -110,6 +130,7 @@ export default function AdminEmpleadosPage() {
         dni: form.dni,
         cargo: form.cargo,
         tarifa_hora: parseFloat(form.tarifa_hora),
+        turno_id: form.turno_id ? Number(form.turno_id) : null,
       };
 
       const res = await fetch(API_EMPLEADOS, {
@@ -147,6 +168,59 @@ export default function AdminEmpleadosPage() {
     }
   };
 
+  const handleCambiarTurno = async (empleadoId: number, turnoId: number | null) => {
+    setActualizandoId(empleadoId);
+    setAlerta({ kind: null });
+    try {
+      const res = await fetch(`${API_EMPLEADOS}${empleadoId}/turno`, {
+        method: 'PATCH',
+        headers: buildHeaders(),
+        body: JSON.stringify({ turno_id: turnoId }),
+      });
+      if (res.ok) {
+        const actualizado: EmpleadoResponse = await res.json();
+        setEmpleados((prev) => prev.map((e) => (e.id === empleadoId ? actualizado : e)));
+        setAlerta({
+          kind: 'exito',
+          mensaje: `Turno actualizado para ${actualizado.nombres}: ${actualizado.turno_nombre ?? 'Sin turno'}.`,
+        });
+      } else {
+        setAlerta({ kind: 'error', mensaje: 'No se pudo actualizar el turno del trabajador.' });
+      }
+    } catch {
+      setAlerta({ kind: 'error', mensaje: 'Error de conexión al actualizar el turno.' });
+    } finally {
+      setActualizandoId(null);
+    }
+  };
+
+  const handleCambiarEstado = async (empleado: EmpleadoResponse) => {
+    setActualizandoId(empleado.id);
+    setAlerta({ kind: null });
+    const nuevoEstado = !empleado.activo;
+    try {
+      const res = await fetch(`${API_EMPLEADOS}${empleado.id}/estado`, {
+        method: 'PATCH',
+        headers: buildHeaders(),
+        body: JSON.stringify({ activo: nuevoEstado }),
+      });
+      if (res.ok) {
+        const actualizado: EmpleadoResponse = await res.json();
+        setEmpleados((prev) => prev.map((e) => (e.id === empleado.id ? actualizado : e)));
+        setAlerta({
+          kind: 'exito',
+          mensaje: `Trabajador "${actualizado.nombres}" ${actualizado.activo ? 'activado' : 'desactivado'} correctamente.`,
+        });
+      } else {
+        setAlerta({ kind: 'error', mensaje: 'No se pudo cambiar el estado del trabajador.' });
+      }
+    } catch {
+      setAlerta({ kind: 'error', mensaje: 'Error de conexión al cambiar el estado.' });
+    } finally {
+      setActualizandoId(null);
+    }
+  };
+
   return (
     <AdminLayout
       paginaActiva="empleados"
@@ -178,6 +252,7 @@ export default function AdminEmpleadosPage() {
         <EmpleadoForm
           form={form}
           errors={errors}
+          turnos={turnos}
           enviando={enviando}
           onChange={handleChange}
           onDniKeyDown={handleDniKeyDown}
@@ -204,7 +279,14 @@ export default function AdminEmpleadosPage() {
       </div>
 
       {/* ── Tabla de Personal ── */}
-      <EmpleadosTable empleados={empleados} cargando={cargando} />
+      <EmpleadosTable
+        empleados={empleados}
+        turnos={turnos}
+        cargando={cargando}
+        actualizandoId={actualizandoId}
+        onCambiarTurno={handleCambiarTurno}
+        onCambiarEstado={handleCambiarEstado}
+      />
     </AdminLayout>
   );
 }

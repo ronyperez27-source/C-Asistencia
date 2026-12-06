@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.models.empleado import EmpleadoModel
+from app.models.turno import Turno
 
 
 class IEmpleadoRepository(ABC):
@@ -15,6 +16,10 @@ class IEmpleadoRepository(ABC):
 
     @abstractmethod
     def obtener_por_id(self, empleado_id: int) -> Optional[EmpleadoModel]:
+        pass
+
+    @abstractmethod
+    def obtener_turno_por_id(self, turno_id: int) -> Optional[Turno]:
         pass
 
     @abstractmethod
@@ -41,6 +46,9 @@ class SQLServerEmpleadoRepository(IEmpleadoRepository):
 
     def obtener_por_id(self, empleado_id: int) -> Optional[EmpleadoModel]:
         return self.db.query(EmpleadoModel).filter(EmpleadoModel.id == empleado_id).first()
+
+    def obtener_turno_por_id(self, turno_id: int) -> Optional[Turno]:
+        return self.db.query(Turno).filter(Turno.id == turno_id).first()
 
     def listar(self) -> List[EmpleadoModel]:
         return self.db.query(EmpleadoModel).all()

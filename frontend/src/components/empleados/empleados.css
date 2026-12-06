@@ -927,3 +927,130 @@
     grid-column: span 5 / span 5;
   }
 }
+
+
+/* ── Selector rápido de turno y acciones de estado en tabla ──── */
+.emp-tabla__select-turno {
+  min-width: 145px;
+  padding: 0.35rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.emp-tabla__select-turno:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.emp-tabla__acciones {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+}
+
+.emp-tabla__btn-estado {
+  border-radius: 7px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.emp-tabla__btn-estado:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.emp-tabla__btn-estado--desactivar {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.emp-tabla__btn-estado--desactivar:hover:not(:disabled) {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.emp-tabla__btn-estado--activar {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.emp-tabla__btn-estado--activar:hover:not(:disabled) {
+  background-color: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+.emp-confirm-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem;
+  max-width: 420px;
+  width: calc(100vw - 2rem);
+  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.35);
+  border: 1px solid #e2e8f0;
+}
+
+.emp-confirm-card__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.emp-confirm-card__text {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.emp-confirm-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.emp-confirm-card__btn-cancelar {
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.emp-confirm-card__btn-confirmar {
+  padding: 0.5rem 0.95rem;
+  border-radius: 8px;
+  border: none;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.emp-confirm-card__btn-confirmar--danger {
+  background-color: #dc2626;
+}
+
+.emp-confirm-card__btn-confirmar--success {
+  background-color: #059669;
+}
