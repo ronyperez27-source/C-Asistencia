@@ -241,7 +241,14 @@
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 12px 26px -24px rgba(2, 6, 23, 0.4);
+  transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.asistencias-card:hover {
+  transform: translateY(-1px);
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-hover, 0 24px 50px -24px rgba(2, 6, 23, 0.34));
 }
 
 .asistencias-card__icon {
@@ -290,10 +297,11 @@
 .asistencias-card__value {
   display: block;
   margin-top: 0.1rem;
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #0f172a;
+  color: var(--brand-navy-900, #0f172a);
   font-variant-numeric: tabular-nums;
 }
 
@@ -336,9 +344,11 @@
 
 .asistencias-tabla__title {
   margin: 0;
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
   font-size: 1.05rem;
   font-weight: 800;
-  color: #0f172a;
+  letter-spacing: -0.02em;
+  color: var(--brand-navy-900, #0f172a);
 }
 
 .asistencias-tabla__subtitle {

@@ -55,9 +55,11 @@
 
 .unified-title {
   display: block;
+  font-family: var(--heading, 'Sora', system-ui, sans-serif);
   font-size: clamp(0.88rem, 2.2vw, 1.02rem);
-  font-weight: 800;
-  color: #1e293b;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--brand-navy-900, #0f172a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -108,8 +110,18 @@
 
 .unified-nav-link.activo {
   background-color: #ffffff;
-  color: #c2591b;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  color: var(--brand-orange-700, #c2410c);
+  box-shadow:
+    0 1px 4px rgba(15, 23, 42, 0.08),
+    inset 0 -2px 0 var(--brand-amber-500, #f59e0b);
+}
+
+.unified-nav-link:focus-visible,
+.unified-btn-kiosco:focus-visible,
+.unified-btn-salir:focus-visible,
+.alertas-bell-btn:focus-visible {
+  outline: 2px solid var(--brand-amber-500, #f59e0b);
+  outline-offset: 2px;
 }
 
 /* --- ACCIONES DERECHA --- */
