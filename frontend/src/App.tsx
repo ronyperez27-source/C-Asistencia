@@ -28,6 +28,14 @@ function App() {
     return <MarcajeKiosco />;
   }
 
+  if (rutaActual === '/admin' || rutaActual === '/admin/') {
+    return (
+      <RutaProtegida>
+        <AdminAsistenciasPage />
+      </RutaProtegida>
+    );
+  }
+
   if (rutaActual === '/admin/turnos') {
     return (
       <RutaProtegida>

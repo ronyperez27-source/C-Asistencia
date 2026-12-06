@@ -182,38 +182,61 @@
 
 /* ── Placeholder de fotocheck ───────────────────────────────── */
 .emp-fotocheck-placeholder {
-  background-color: #ffffff;
-  border: 2px dashed #cbd5e1;
-  border-radius: 16px;
-  padding: 3.5rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(520px 220px at 50% -10%, rgba(245, 158, 11, 0.18), transparent 65%),
+    linear-gradient(180deg, #0f172a 0%, #111c30 100%);
+  border: 1px solid #24324a;
+  border-radius: 18px;
+  padding: 3rem 1.5rem;
   text-align: center;
-  color: #94a3b8;
+  color: #cbd5e1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.04);
+  min-height: 320px;
+  box-shadow: 0 18px 40px -24px rgba(2, 6, 23, 0.55);
+}
+
+.emp-fotocheck-placeholder::before {
+  content: 'Vista previa de fotocheck';
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fbbf24;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .emp-fotocheck-placeholder__icon {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background-color: #fff7ed;
-  border: 1px solid #ffedd5;
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ea580c;
-  margin-bottom: 1rem;
+  color: #fbbf24;
+  margin-bottom: 1.1rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .emp-fotocheck-placeholder__text {
-  font-weight: 600;
-  font-size: 0.92rem;
+  font-weight: 500;
+  font-size: 0.9rem;
   margin: 0;
-  line-height: 1.5;
-  max-width: 280px;
+  line-height: 1.6;
+  max-width: 290px;
+  color: #cbd5e1;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -223,10 +246,10 @@
 
 /* ── Contenedor UI de la tarjeta y sus controles (pantalla) ── */
 .emp-fotocheck-container {
-  background-color: #ffffff;
+  background-color: #0f172a;
   border-radius: 18px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
-  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 48px -26px rgba(2, 6, 23, 0.75);
+  border: 1px solid #1e293b;
   font-family: system-ui, -apple-system, sans-serif;
   overflow: hidden;
   max-width: 360px;
@@ -235,43 +258,46 @@
 
 /* Header modal/panel (solo pantalla) */
 .emp-fotocheck-ui-header {
-  background-color: #0f172a;
-  padding: 0.85rem 1.25rem;
+  background:
+    radial-gradient(260px 120px at 100% 0%, rgba(245, 158, 11, 0.2), transparent 70%),
+    linear-gradient(135deg, #0f172a 0%, #16243d 100%);
+  padding: 0.9rem 1.25rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid #22c55e;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.45);
 }
 
 .emp-fotocheck-ui-badge {
-  color: #22c55e;
+  color: #fbbf24;
   font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .emp-fotocheck-ui-title {
-  color: #ffffff;
+  color: #f8fafc;
   font-weight: 700;
-  font-size: 0.92rem;
-  margin-top: 0.1rem;
+  font-size: 0.94rem;
+  margin-top: 0.15rem;
 }
 
 .emp-fotocheck-ui-close {
-  background: none;
-  border: none;
-  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
   cursor: pointer;
   font-size: 1.25rem;
   line-height: 1;
-  padding: 0.25rem;
-  border-radius: 4px;
-  transition: color 0.15s;
+  padding: 0.35rem;
+  border-radius: 8px;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .emp-fotocheck-ui-close:hover {
   color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -283,6 +309,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1696 / 2528;
+  background-color: #0f172a;
   background-image: url('/model-fotocheck.jpg');
   background-size: 100% 100%;
   background-position: center;
@@ -365,9 +392,9 @@
 
 /* ── Controles externos: Tarifa y botones de acción (no-print) ── */
 .emp-fotocheck-controles {
-  padding: 1rem 1.25rem;
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  padding: 1rem 1.25rem 1.1rem;
+  background-color: #0b1220;
+  border-top: 1px solid #1e293b;
 }
 
 .emp-fotocheck-tarifa-box {
@@ -375,12 +402,12 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.83rem;
-  color: #475569;
+  color: #94a3b8;
   margin-bottom: 0.85rem;
-  padding: 0.55rem 0.85rem;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
 }
 
 .emp-fotocheck-tarifa-label {
@@ -388,8 +415,9 @@
 }
 
 .emp-fotocheck-tarifa-monto {
-  color: #0f172a;
+  color: #f8fafc;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .emp-fotocheck-btn-group {
@@ -403,35 +431,35 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0.65rem 0.85rem;
+  padding: 0.68rem 0.85rem;
   border-radius: 9px;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
-  border: none;
-  transition: all 0.15s;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
   font-family: inherit;
 }
 
 .emp-fotocheck-btn--print {
-  background-color: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  background-color: transparent;
+  color: #e2e8f0;
+  border-color: #334155;
 }
 
 .emp-fotocheck-btn--print:hover {
-  background-color: #f1f5f9;
-  border-color: #94a3b8;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: #64748b;
 }
 
 .emp-fotocheck-btn--download {
-  background-color: #1d4ed8;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+  box-shadow: 0 10px 20px -14px rgba(234, 88, 12, 0.9);
 }
 
 .emp-fotocheck-btn--download:hover {
-  background-color: #1e40af;
+  filter: brightness(1.04);
 }
 
 .emp-fotocheck-help {
@@ -439,7 +467,7 @@
   color: #94a3b8;
   font-size: 0.72rem;
   margin: 0.75rem 0 0;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 /* ── Tabla de empleados ─────────────────────────────────────── */

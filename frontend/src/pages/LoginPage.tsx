@@ -143,7 +143,7 @@ export function LoginPage() {
       if (res.ok && data.access_token) {
         localStorage.setItem('token', data.access_token);
         localStorage.setItem('token_admin', data.access_token);
-        window.location.href = '/admin/turnos';
+        window.location.href = '/admin/asistencias';
         return;
       }
 

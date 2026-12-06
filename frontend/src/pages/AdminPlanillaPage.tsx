@@ -243,64 +243,93 @@ export default function AdminPlanillaPage() {
       subtitulo="Consolidado de horas trabajadas, tardanzas y descuentos por trabajador para el periodo seleccionado"
     >
       <div className="planilla-page">
-        {/* ── Filtros de periodo ── */}
-        <section className="planilla-filtros" aria-label="Filtros del cierre mensual">
-          <div className="planilla-filtros__barra">
-            <div className="planilla-filtros__campo">
-              <label className="planilla-filtros__label" htmlFor="planilla-mes">
-                Mes
-              </label>
-              <div className="planilla-select-wrap">
-                <CalendarDays size={16} aria-hidden="true" />
-                <select
-                  id="planilla-mes"
-                  value={mes}
-                  onChange={(evento) => setMes(Number(evento.target.value))}
-                >
-                  {MESES.map((nombre, indice) => (
-                    <option key={nombre} value={indice + 1}>
-                      {nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <div className="planilla-controles">
+          {/* ── Filtros de periodo ── */}
+          <section className="planilla-filtros" aria-label="Filtros del cierre mensual">
+            <div className="planilla-bloque__encabezado">
+              <span className="planilla-bloque__eyebrow">Consultar periodo</span>
+              <h2 className="planilla-bloque__titulo">Mes y año del cierre</h2>
             </div>
 
-            <div className="planilla-filtros__campo">
-              <label className="planilla-filtros__label" htmlFor="planilla-anio">
-                Año
-              </label>
-              <div className="planilla-select-wrap">
-                <CalendarDays size={16} aria-hidden="true" />
-                <select
-                  id="planilla-anio"
-                  value={anio}
-                  onChange={(evento) => setAnio(Number(evento.target.value))}
-                >
-                  {ANIOS_DISPONIBLES.map((valor) => (
-                    <option key={valor} value={valor}>
-                      {valor}
-                    </option>
-                  ))}
-                </select>
+            <div className="planilla-filtros__barra">
+              <div className="planilla-filtros__campo">
+                <label className="planilla-filtros__label" htmlFor="planilla-mes">
+                  Mes
+                </label>
+                <div className="planilla-select-wrap">
+                  <CalendarDays size={16} aria-hidden="true" />
+                  <select
+                    id="planilla-mes"
+                    value={mes}
+                    onChange={(evento) => setMes(Number(evento.target.value))}
+                  >
+                    {MESES.map((nombre, indice) => (
+                      <option key={nombre} value={indice + 1}>
+                        {nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
+              <div className="planilla-filtros__campo">
+                <label className="planilla-filtros__label" htmlFor="planilla-anio">
+                  Año
+                </label>
+                <div className="planilla-select-wrap">
+                  <CalendarDays size={16} aria-hidden="true" />
+                  <select
+                    id="planilla-anio"
+                    value={anio}
+                    onChange={(evento) => setAnio(Number(evento.target.value))}
+                  >
+                    {ANIOS_DISPONIBLES.map((valor) => (
+                      <option key={valor} value={valor}>
+                        {valor}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="planilla-btn planilla-btn--primary"
+                onClick={() => void cargarCierre()}
+                disabled={cargando}
+              >
+                <RefreshCw
+                  size={16}
+                  className={cargando ? 'planilla-spin' : undefined}
+                  aria-hidden="true"
+                />
+                <span>{cargando ? 'Consultando…' : 'Actualizar'}</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              className="planilla-btn planilla-btn--primary"
-              onClick={() => void cargarCierre()}
-              disabled={cargando}
-            >
-              <RefreshCw
-                size={16}
-                className={cargando ? 'planilla-spin' : undefined}
-                aria-hidden="true"
-              />
-              <span>{cargando ? 'Consultando…' : 'Actualizar'}</span>
-            </button>
+            <div className="planilla-filtros__meta">
+              <span>
+                Periodo consultado: <strong>{periodo}</strong>
+              </span>
+              {horaActualizacion && !cargando && (
+                <span className="planilla-filtros__stamp">
+                  Actualizado a las {horaActualizacion}
+                </span>
+              )}
+            </div>
+          </section>
 
-            <div className="planilla-filtros__acciones" aria-label="Exportación de reportes">
+          {/* ── Exportación (separada de la consulta) ── */}
+          <section className="planilla-exportar" aria-label="Exportación de reportes">
+            <div className="planilla-bloque__encabezado">
+              <span className="planilla-bloque__eyebrow">Exportar reporte</span>
+              <h2 className="planilla-bloque__titulo">Descargar cierre</h2>
+              <p className="planilla-bloque__desc">
+                Genera el archivo del periodo consultado en el formato que necesites.
+              </p>
+            </div>
+
+            <div className="planilla-exportar__acciones">
               <button
                 type="button"
                 className="planilla-btn planilla-btn--excel"
@@ -349,19 +378,8 @@ export default function AdminPlanillaPage() {
                 </span>
               </button>
             </div>
-          </div>
-
-          <div className="planilla-filtros__meta">
-            <span>
-              Periodo consultado: <strong>{periodo}</strong>
-            </span>
-            {horaActualizacion && !cargando && (
-              <span className="planilla-filtros__stamp">
-                Actualizado a las {horaActualizacion}
-              </span>
-            )}
-          </div>
-        </section>
+          </section>
+        </div>
 
         {errorExportacion && (
           <div className="planilla-export-error" role="alert">

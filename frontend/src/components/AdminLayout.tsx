@@ -11,7 +11,30 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
+const MODULO_TEMA: Record<
+  AdminLayoutProps['paginaActiva'],
+  { kicker: string; contexto: string }
+> = {
+  turnos: {
+    kicker: 'Configuración operativa',
+    contexto: 'Ajusta horarios y tolerancia. Estos cambios aplican a la validación de marcajes.',
+  },
+  empleados: {
+    kicker: 'Personal operativo',
+    contexto: 'Registro de trabajadores y emisión de fotochecks con código QR para el marcaje.',
+  },
+  asistencias: {
+    kicker: 'Control diario',
+    contexto: 'Revisa entradas, salidas y tardanzas para tomar decisiones durante la jornada.',
+  },
+  planilla: {
+    kicker: 'Cierre mensual',
+    contexto: 'Consolida horas y descuentos por periodo antes de exportar el reporte.',
+  },
+};
+
 export default function AdminLayout({
+  paginaActiva,
   titulo,
   subtitulo,
   children,
@@ -29,8 +52,10 @@ export default function AdminLayout({
     cerrarToast,
   } = useAlertas();
 
+  const tema = MODULO_TEMA[paginaActiva];
+
   return (
-    <div className="admin-layout">
+    <div className={`admin-layout admin-layout--${paginaActiva}`}>
       <AdminNavbar
         alertas={alertas}
         pendientes={pendientes}
@@ -45,8 +70,12 @@ export default function AdminLayout({
       <main className="admin-layout-main">
         {(titulo || subtitulo) && (
           <div className="admin-layout-header">
-            {titulo && <h1 className="admin-layout-title">{titulo}</h1>}
-            {subtitulo && <p className="admin-layout-subtitle">{subtitulo}</p>}
+            <div className="admin-layout-header__copy">
+              <span className="admin-layout-kicker">{tema.kicker}</span>
+              {titulo && <h1 className="admin-layout-title">{titulo}</h1>}
+              {subtitulo && <p className="admin-layout-subtitle">{subtitulo}</p>}
+            </div>
+            <p className="admin-layout-contexto">{tema.contexto}</p>
           </div>
         )}
         <div className="admin-layout-content">{children}</div>
