@@ -72,7 +72,7 @@ export function LoginPage() {
   const [cargando, setCargando] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const API_URL = `http://${window.location.hostname}:8000`;
+  const API_URL = API_BASE_URL.replace(/\/api\/v1$/, '');
 
   const dibujarCaptchaEnCanvas = useCallback((texto: string) => {
     const canvas = canvasRef.current;
