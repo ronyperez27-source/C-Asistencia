@@ -56,9 +56,7 @@ const IconosKiosco = {
   ),
 };
 
-const API_MARCAJE_URL = import.meta.env.VITE_API_URL
-  ? API_BASE_URL
-  : `http://${window.location.hostname}:8000/api/v1`;
+const API_MARCAJE_URL = API_BASE_URL;
 
 export default function MarcajeKiosco() {
   const [ahora, setAhora] = useState<Date>(() => new Date());
@@ -198,7 +196,7 @@ export default function MarcajeKiosco() {
           cerrarCamara();
           registrarMarcaje(textoDecodificado, tipoActual);
         },
-        () => {}
+        () => { }
       )
       .catch(() => {
         setMensaje({
@@ -210,14 +208,14 @@ export default function MarcajeKiosco() {
 
     return () => {
       if (scannerRef.current?.isScanning) {
-        scannerRef.current.stop().catch(() => {});
+        scannerRef.current.stop().catch(() => { });
       }
     };
   }, [camaraAbierta]);
 
   const cerrarCamara = async () => {
     if (scannerRef.current?.isScanning) {
-      await scannerRef.current.stop().catch(() => {});
+      await scannerRef.current.stop().catch(() => { });
     }
     setCamaraAbierta(null);
   };

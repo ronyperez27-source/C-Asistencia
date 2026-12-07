@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AdminLayout from '../components/AdminLayout';
 import './AdminTurnosPage.css';
+import { API_BASE_URL } from '../config/api';
 
 interface TurnoConfig {
   id?: number;
@@ -98,7 +99,7 @@ export default function AdminTurnosPage() {
   const [guardandoIndex, setGuardandoIndex] = useState<number | null>(null);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
-  const API_URL = `http://${window.location.hostname}:8000`;
+  const API_URL = API_BASE_URL.replace(/\/api\/v1$/, '');
 
   useEffect(() => {
     const cargarTurnos = async () => {
@@ -199,73 +200,73 @@ export default function AdminTurnosPage() {
       )}
 
       <div className="turnos-grid">
-          {turnos.map((turno, index) => {
-            const limiteCalculado = calcularLimite(turno.hora_inicio, turno.tolerancia_minutos);
+        {turnos.map((turno, index) => {
+          const limiteCalculado = calcularLimite(turno.hora_inicio, turno.tolerancia_minutos);
 
-            return (
-              <article key={turno.id ?? turno.nombre} className="turno-card">
-                <div className="turno-card-header">
-                  <div className="turno-icon-badge">
-                    {renderIconoTurno(turno.nombre, index)}
-                  </div>
-                  <h2>{turno.nombre}</h2>
+          return (
+            <article key={turno.id ?? turno.nombre} className="turno-card">
+              <div className="turno-card-header">
+                <div className="turno-icon-badge">
+                  {renderIconoTurno(turno.nombre, index)}
+                </div>
+                <h2>{turno.nombre}</h2>
+              </div>
+
+              <hr className="turno-divider" />
+
+              <div className="turno-fields">
+                <div className="turno-field-group">
+                  <label>Hora de Inicio</label>
+                  <input
+                    type="time"
+                    value={turno.hora_inicio}
+                    onChange={(e) => actualizarCampo(index, 'hora_inicio', e.target.value)}
+                  />
                 </div>
 
-                <hr className="turno-divider" />
-
-                <div className="turno-fields">
-                  <div className="turno-field-group">
-                    <label>Hora de Inicio</label>
-                    <input
-                      type="time"
-                      value={turno.hora_inicio}
-                      onChange={(e) => actualizarCampo(index, 'hora_inicio', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="turno-field-group">
-                    <label>Hora de Fin</label>
-                    <input
-                      type="time"
-                      value={turno.hora_fin}
-                      onChange={(e) => actualizarCampo(index, 'hora_fin', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="turno-field-group">
-                    <label>Tolerancia fija (minutos)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={60}
-                      value={turno.tolerancia_minutos}
-                      onChange={(e) =>
-                        actualizarCampo(index, 'tolerancia_minutos', Number(e.target.value))
-                      }
-                    />
-                  </div>
+                <div className="turno-field-group">
+                  <label>Hora de Fin</label>
+                  <input
+                    type="time"
+                    value={turno.hora_fin}
+                    onChange={(e) => actualizarCampo(index, 'hora_fin', e.target.value)}
+                  />
                 </div>
 
-                <div className="limite-box">
-                  <div className="limite-label">
-                    <IconosAdmin.Cronometro />
-                    <span>Límite sin penalización:</span>
-                  </div>
-                  <div className="limite-hora">{limiteCalculado}</div>
+                <div className="turno-field-group">
+                  <label>Tolerancia fija (minutos)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={turno.tolerancia_minutos}
+                    onChange={(e) =>
+                      actualizarCampo(index, 'tolerancia_minutos', Number(e.target.value))
+                    }
+                  />
                 </div>
+              </div>
 
-                <button
-                  type="button"
-                  className="btn-guardar-turno"
-                  disabled={guardandoIndex === index}
-                  onClick={() => guardarTurno(index)}
-                >
-                  <IconosAdmin.Guardar />
-                  <span>{guardandoIndex === index ? 'Guardando...' : 'Guardar Cambios'}</span>
-                </button>
-              </article>
-            );
-          })}
+              <div className="limite-box">
+                <div className="limite-label">
+                  <IconosAdmin.Cronometro />
+                  <span>Límite sin penalización:</span>
+                </div>
+                <div className="limite-hora">{limiteCalculado}</div>
+              </div>
+
+              <button
+                type="button"
+                className="btn-guardar-turno"
+                disabled={guardandoIndex === index}
+                onClick={() => guardarTurno(index)}
+              >
+                <IconosAdmin.Guardar />
+                <span>{guardandoIndex === index ? 'Guardando...' : 'Guardar Cambios'}</span>
+              </button>
+            </article>
+          );
+        })}
       </div>
 
       <footer className="admin-footer">
