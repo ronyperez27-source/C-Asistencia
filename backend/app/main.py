@@ -11,10 +11,12 @@ from app.api.empleados import router as empleados_router
 from app.api.planilla import router as planilla_router
 from app.api.turnos import router as turnos_router
 from app.core.database import Base, engine
+from app.core.seed import ejecutar_seed_inicial
 from app.models.alerta_ausencia import AlertaAusenciaModel
 from app.models.asistencia import AsistenciaModel
 from app.models.empleado import EmpleadoModel
 from app.models.turno import Turno
+from app.models.usuario import Usuario
 from app.services.alerta_service import tarea_programada_ausencias
 
 
@@ -23,6 +25,7 @@ Base.metadata.create_all(bind=engine)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    ejecutar_seed_inicial()
     scheduler = BackgroundScheduler()
     scheduler.add_job(
         tarea_programada_ausencias,
