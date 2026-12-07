@@ -185,3 +185,40 @@ def test_cambiar_password_admin_endpoint_exitoso_y_validaciones():
             app.dependency_overrides[get_db] = prev
         db.close()
         Base.metadata.drop_all(bind=engine_test)
+
+
+def test_asegurar_admin_inicial_idempotente():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.core.database import Base
+    from app.core.seed import asegurar_admin_inicial
+
+    engine_test = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine_test)
+    Base.metadata.create_all(bind=engine_test)
+    db = TestingSession()
+
+    try:
+        admin1 = asegurar_admin_inicial(db, "admin", "ClaveSegura2026")
+        assert admin1.username == "admin"
+        assert admin1.rol == "ADMIN"
+        assert SecurityManager.verify_password("ClaveSegura2026", admin1.password_hash)
+
+        # Segunda llamada sin actualizar_si_existe no duplica ni pisa clave
+        admin2 = asegurar_admin_inicial(db, "admin", "OtraClaveDiferente")
+        assert admin2.id == admin1.id
+        assert db.query(Usuario).count() == 1
+        assert SecurityManager.verify_password("ClaveSegura2026", admin2.password_hash)
+
+        # Con actualizar_si_existe=True actualiza la clave
+        admin3 = asegurar_admin_inicial(db, "admin", "ClaveRenovada2026", actualizar_si_existe=True)
+        assert admin3.id == admin1.id
+        assert SecurityManager.verify_password("ClaveRenovada2026", admin3.password_hash)
+    finally:
+        db.close()
+        Base.metadata.drop_all(bind=engine_test)

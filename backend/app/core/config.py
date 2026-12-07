@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     DB_PASSWORD: Optional[str] = None
     DATABASE_URL: Optional[str] = None
 
+    # Seed opcional del administrador inicial en el arranque (Render / Neon)
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: Optional[str] = None
+
     class Config:
         env_file = (".env", "backend/.env")
         extra = "ignore"

@@ -37,8 +37,15 @@ elif (
 else:
     SQLALCHEMY_DATABASE_URL = "sqlite:///./sql_app.db"
 
-connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(SQLALCHEMY_DATABASE_URL, echo=False, connect_args=connect_args)
+es_sqlite = SQLALCHEMY_DATABASE_URL.startswith("sqlite")
+connect_args = {"check_same_thread": False} if es_sqlite else {}
+engine_kwargs = {"echo": False, "connect_args": connect_args}
+if not es_sqlite:
+    # Evita errores por conexiones cerradas en Neon serverless cuando la BD se suspende
+    engine_kwargs["pool_pre_ping"] = True
+    engine_kwargs["pool_recycle"] = 300
+
+engine = create_engine(SQLALCHEMY_DATABASE_URL, **engine_kwargs)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
