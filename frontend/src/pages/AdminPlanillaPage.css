@@ -857,3 +857,53 @@
     grid-template-columns: 1fr;
   }
 }
+
+.planilla-tabla__acciones-col {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.planilla-row-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.planilla-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.planilla-row-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.planilla-row-btn--excel {
+  background-color: #ecfdf5;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.planilla-row-btn--excel:hover:not(:disabled) {
+  background-color: #dcfce7;
+}
+
+.planilla-row-btn--pdf {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.planilla-row-btn--pdf:hover:not(:disabled) {
+  background-color: #fee2e2;
+}

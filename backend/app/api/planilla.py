@@ -49,11 +49,12 @@ def exportar_excel(
         db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
     )
     archivo = PlanillaService.generar_excel_cierre_mensual(datos, anio, mes)
+    sufijo = f"_{datos[0]['dni']}" if empleado_id is not None and len(datos) == 1 else ""
     return Response(
         content=archivo.getvalue(),
         media_type=MEDIA_TYPE_EXCEL,
         headers={
-            "Content-Disposition": f'attachment; filename="planilla_{anio}_{mes:02d}.xlsx"'
+            "Content-Disposition": f'attachment; filename="planilla_{anio}_{mes:02d}{sufijo}.xlsx"'
         },
     )
 
@@ -72,10 +73,11 @@ def exportar_pdf(
         db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
     )
     archivo = PlanillaService.generar_pdf_cierre_mensual(datos, anio, mes)
+    sufijo = f"_{datos[0]['dni']}" if empleado_id is not None and len(datos) == 1 else ""
     return Response(
         content=archivo.getvalue(),
         media_type=MEDIA_TYPE_PDF,
         headers={
-            "Content-Disposition": f'attachment; filename="planilla_{anio}_{mes:02d}.pdf"'
+            "Content-Disposition": f'attachment; filename="planilla_{anio}_{mes:02d}{sufijo}.pdf"'
         },
     )
