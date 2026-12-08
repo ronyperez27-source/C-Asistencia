@@ -103,6 +103,7 @@ class PlanillaService:
         empleado_id: int | None = None,
         cargo: str | None = None,
         busqueda: str | None = None,
+        dni: str | None = None,
     ) -> list[dict]:
         """Consolida horas, ganancia bruta, tardanzas, descuentos y pago neto de empleados activos.
 
@@ -124,6 +125,8 @@ class PlanillaService:
 
         if empleado_id is not None:
             consulta = consulta.filter(EmpleadoModel.id == empleado_id)
+        if dni and dni.strip():
+            consulta = consulta.filter(EmpleadoModel.dni == dni.strip())
         if cargo and cargo.strip():
             consulta = consulta.filter(EmpleadoModel.cargo == cargo.strip())
 
