@@ -144,7 +144,11 @@ export default function AdminPlanillaPage() {
       const data: CierreMensualItem[] = await respuesta.json();
       if (idSolicitud !== solicitudRef.current) return;
 
-      setDatos(Array.isArray(data) ? data : []);
+      const lista = Array.isArray(data) ? data : [];
+      setDatos(lista);
+      setEmpleadoIdFiltro((actual) =>
+        actual !== '' && !lista.some((item) => item.empleado_id === actual) ? '' : actual
+      );
       setActualizadoEn(new Date());
     } catch (err) {
       if (idSolicitud !== solicitudRef.current) return;
