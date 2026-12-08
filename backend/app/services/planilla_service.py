@@ -13,16 +13,37 @@ from sqlalchemy.orm import Session
 
 from app.models.empleado import EmpleadoModel
 from app.models.asistencia import AsistenciaModel
+from app.models.configuracion_descuento import ConfiguracionDescuento
 from app.models.turno import Turno
 
 
 class PlanillaService:
     @staticmethod
-    def calcular_descuento_tardanza(tarifa_hora: float | Decimal, minutos_tardanza: int) -> dict:
+    def obtener_configuracion_descuento(db: Session) -> ConfiguracionDescuento:
+        """Obtiene la configuración de descuentos o devuelve valores por defecto."""
+        config = db.query(ConfiguracionDescuento).order_by(ConfiguracionDescuento.id).first()
+        if config is None:
+            config = ConfiguracionDescuento(
+                tipo_descuento="proporcional_tarifa",
+                monto_por_minuto=0.50,
+                monto_falta=0.00,
+            )
+            db.add(config)
+            db.commit()
+            db.refresh(config)
+        return config
+
+    @staticmethod
+    def calcular_descuento_tardanza(
+        tarifa_hora: float | Decimal,
+        minutos_tardanza: int,
+        tipo_descuento: str = "proporcional_tarifa",
+        monto_por_minuto: float | Decimal | None = None,
+    ) -> dict:
         """
-        Calcula el descuento exacto por tardanza:
-        - tarifa_minuto = tarifa_hora / 60
-        - descuento = tarifa_minuto * minutos_tardanza
+        Calcula el descuento por tardanza según la regla configurada:
+        - proporcional_tarifa: tarifa_minuto = tarifa_hora / 60
+        - monto_fijo: tarifa_minuto = monto_por_minuto
         """
         if minutos_tardanza < 0:
             raise ValueError("Los minutos de tardanza no pueden ser negativos")
@@ -30,7 +51,13 @@ class PlanillaService:
             raise ValueError("La tarifa por hora no puede ser negativa")
 
         tarifa_h = Decimal(str(tarifa_hora))
-        tarifa_min = tarifa_h / Decimal("60")
+        if tipo_descuento == "monto_fijo" and monto_por_minuto is not None:
+            tarifa_min = Decimal(str(monto_por_minuto))
+            if tarifa_min < 0:
+                raise ValueError("El monto por minuto no puede ser negativo")
+        else:
+            tarifa_min = tarifa_h / Decimal("60")
+
         descuento = (tarifa_min * Decimal(minutos_tardanza)).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
@@ -147,6 +174,10 @@ class PlanillaService:
                 asistencias_por_empleado[empleado.id].append(asistencia)
 
         turnos = db.query(Turno).all()
+        config = PlanillaService.obtener_configuracion_descuento(db)
+        monto_falta_dec = Decimal(str(config.monto_falta or 0.0)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
         resultados = []
 
         for emp_id, empleado in empleados_por_id.items():
@@ -159,9 +190,17 @@ class PlanillaService:
                 and registro.estado == "Tardanza"
                 and not registro.justificado
             )
+            faltas_injustificadas = sum(
+                1
+                for registro in asistencias
+                if registro.estado == "Falta" and not registro.justificado
+            )
             horas_trabajadas = PlanillaService._calcular_horas_trabajadas(asistencias)
             calculo = PlanillaService.calcular_descuento_tardanza(
-                empleado.tarifa_hora, minutos_acumulados
+                empleado.tarifa_hora,
+                minutos_acumulados,
+                tipo_descuento=config.tipo_descuento,
+                monto_por_minuto=config.monto_por_minuto,
             )
 
             tarifa_dec = Decimal(str(empleado.tarifa_hora)).quantize(
@@ -170,7 +209,13 @@ class PlanillaService:
             pago_bruto_dec = (
                 Decimal(str(horas_trabajadas)) * Decimal(str(empleado.tarifa_hora))
             ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            descuento_dec = Decimal(str(calculo["monto_descuento"])).quantize(
+            descuento_tardanza_dec = Decimal(str(calculo["monto_descuento"])).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            descuento_faltas_dec = (monto_falta_dec * Decimal(faltas_injustificadas)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            descuento_dec = (descuento_tardanza_dec + descuento_faltas_dec).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
             pago_neto_dec = max(Decimal("0.00"), pago_bruto_dec - descuento_dec).quantize(

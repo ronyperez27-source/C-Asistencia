@@ -406,3 +406,78 @@
     font-size: 1.12rem;
   }
 }
+
+/* --- REGLAS DE DESCUENTO POR TARDANZA Y FALTA --- */
+.descuento-config-card {
+  margin-top: 1.5rem;
+}
+
+.descuento-config-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.descuento-config-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(160px, 1fr) minmax(180px, 1fr) auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+.descuento-config-grid .turno-field-group select {
+  width: 100%;
+  padding: 0.68rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  box-sizing: border-box;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.descuento-config-grid .turno-field-group select:focus {
+  border-color: #ea580c;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+}
+
+.descuento-config-grid .turno-field-group input:disabled,
+.descuento-config-grid .turno-field-group select:disabled {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.descuento-config-hint {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 0.15rem;
+}
+
+.descuento-config-action .btn-guardar-turno {
+  margin-top: 0;
+  white-space: nowrap;
+  padding-inline: 1.4rem;
+}
+
+@media (max-width: 960px) {
+  .descuento-config-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .descuento-config-action {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .descuento-config-grid {
+    grid-template-columns: 1fr;
+  }
+}

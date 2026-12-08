@@ -11,6 +11,21 @@ interface TurnoConfig {
   tolerancia_minutos: number;
 }
 
+type TipoDescuento = 'monto_fijo' | 'proporcional_tarifa';
+
+interface ReglasDescuentoState {
+  tipo_descuento: TipoDescuento;
+  monto_por_minuto: string;
+  monto_falta: string;
+}
+
+function obtenerHeadersAutenticados(): HeadersInit {
+  const token = localStorage.getItem('token_admin') || localStorage.getItem('token');
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
 const TURNOS_INICIALES: TurnoConfig[] = [
   { id: 1, nombre: 'Turno Mañana', hora_inicio: '07:00', hora_fin: '14:00', tolerancia_minutos: 5 },
   { id: 2, nombre: 'Turno Tarde', hora_inicio: '14:00', hora_fin: '22:00', tolerancia_minutos: 5 },
@@ -99,6 +114,14 @@ export default function AdminTurnosPage() {
   const [guardandoIndex, setGuardandoIndex] = useState<number | null>(null);
   const [alerta, setAlerta] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
+  const [reglasDescuento, setReglasDescuento] = useState<ReglasDescuentoState>({
+    tipo_descuento: 'proporcional_tarifa',
+    monto_por_minuto: '0.50',
+    monto_falta: '0.00',
+  });
+  const [cargandoReglas, setCargandoReglas] = useState(true);
+  const [guardandoReglas, setGuardandoReglas] = useState(false);
+
   const API_URL = API_BASE_URL.replace(/\/api\/v1$/, '');
 
   useEffect(() => {
@@ -129,7 +152,33 @@ export default function AdminTurnosPage() {
         // Mantiene valores por defecto si el servidor aún está iniciando
       }
     };
+
+    const cargarReglasDescuento = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/configuracion/descuentos`, {
+          headers: obtenerHeadersAutenticados(),
+        });
+        if (res.ok) {
+          const data: {
+            tipo_descuento: TipoDescuento;
+            monto_por_minuto: number;
+            monto_falta: number;
+          } = await res.json();
+          setReglasDescuento({
+            tipo_descuento: data.tipo_descuento,
+            monto_por_minuto: Number(data.monto_por_minuto ?? 0.5).toFixed(2),
+            monto_falta: Number(data.monto_falta ?? 0).toFixed(2),
+          });
+        }
+      } catch {
+        // Mantiene valores por defecto si aún no responde el backend
+      } finally {
+        setCargandoReglas(false);
+      }
+    };
+
     cargarTurnos();
+    cargarReglasDescuento();
   }, [API_URL]);
 
   const actualizarCampo = (index: number, campo: keyof TurnoConfig, valor: string | number) => {
@@ -180,6 +229,64 @@ export default function AdminTurnosPage() {
       });
     } finally {
       setGuardandoIndex(null);
+    }
+  };
+
+  const guardarReglasDescuento = async () => {
+    const montoMin = Number(reglasDescuento.monto_por_minuto);
+    const montoFalta = Number(reglasDescuento.monto_falta);
+
+    if (Number.isNaN(montoMin) || montoMin < 0 || Number.isNaN(montoFalta) || montoFalta < 0) {
+      setAlerta({
+        tipo: 'error',
+        texto: 'Los montos de descuento deben ser números iguales o mayores a 0.',
+      });
+      return;
+    }
+
+    setGuardandoReglas(true);
+    setAlerta(null);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/configuracion/descuentos`, {
+        method: 'PUT',
+        headers: obtenerHeadersAutenticados(),
+        body: JSON.stringify({
+          tipo_descuento: reglasDescuento.tipo_descuento,
+          monto_por_minuto: montoMin,
+          monto_falta: montoFalta,
+        }),
+      });
+
+      if (res.ok) {
+        const data: {
+          tipo_descuento: TipoDescuento;
+          monto_por_minuto: number;
+          monto_falta: number;
+        } = await res.json();
+        setReglasDescuento({
+          tipo_descuento: data.tipo_descuento,
+          monto_por_minuto: Number(data.monto_por_minuto).toFixed(2),
+          monto_falta: Number(data.monto_falta).toFixed(2),
+        });
+        setAlerta({
+          tipo: 'ok',
+          texto: 'Reglas de descuento por tardanza y falta actualizadas correctamente.',
+        });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setAlerta({
+          tipo: 'error',
+          texto: err.detail || 'No se pudieron guardar las reglas de descuento.',
+        });
+      }
+    } catch {
+      setAlerta({
+        tipo: 'error',
+        texto: 'Error de conexión con el servidor al guardar las reglas de descuento.',
+      });
+    } finally {
+      setGuardandoReglas(false);
     }
   };
 
@@ -268,6 +375,104 @@ export default function AdminTurnosPage() {
           );
         })}
       </div>
+
+      {/* ── Reglas de Descuento por Tardanza y Falta ── */}
+      <section className="turno-card descuento-config-card" aria-label="Reglas de descuento">
+        <div className="descuento-config-header">
+          <div className="turno-card-header">
+            <div className="turno-icon-badge">
+              <IconosAdmin.Cronometro />
+            </div>
+            <div>
+              <h2>Reglas de Descuento por Tardanza y Falta</h2>
+              <p className="descuento-config-subtitle">
+                Define cómo se calculan los descuentos en planilla y en el control diario de asistencias.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <hr className="turno-divider" />
+
+        <div className="descuento-config-grid">
+          <div className="turno-field-group">
+            <label htmlFor="tipo-descuento">Cálculo por minuto de tardanza</label>
+            <select
+              id="tipo-descuento"
+              value={reglasDescuento.tipo_descuento}
+              disabled={cargandoReglas || guardandoReglas}
+              onChange={(e) =>
+                setReglasDescuento((prev) => ({
+                  ...prev,
+                  tipo_descuento: e.target.value as TipoDescuento,
+                }))
+              }
+            >
+              <option value="proporcional_tarifa">
+                Proporcional a la Tarifa por Hora del empleado
+              </option>
+              <option value="monto_fijo">Monto fijo por minuto (S/)</option>
+            </select>
+          </div>
+
+          <div className="turno-field-group">
+            <label htmlFor="monto-por-minuto">Monto por minuto (S/)</label>
+            <input
+              id="monto-por-minuto"
+              type="number"
+              step="0.01"
+              min="0"
+              disabled={
+                cargandoReglas ||
+                guardandoReglas ||
+                reglasDescuento.tipo_descuento === 'proporcional_tarifa'
+              }
+              value={reglasDescuento.monto_por_minuto}
+              onChange={(e) =>
+                setReglasDescuento((prev) => ({
+                  ...prev,
+                  monto_por_minuto: e.target.value,
+                }))
+              }
+            />
+            {reglasDescuento.tipo_descuento === 'proporcional_tarifa' && (
+              <span className="descuento-config-hint">
+                Se calcula automáticamente como Tarifa/h ÷ 60 para cada trabajador.
+              </span>
+            )}
+          </div>
+
+          <div className="turno-field-group">
+            <label htmlFor="monto-falta">Descuento por falta injustificada (S/)</label>
+            <input
+              id="monto-falta"
+              type="number"
+              step="0.01"
+              min="0"
+              disabled={cargandoReglas || guardandoReglas}
+              value={reglasDescuento.monto_falta}
+              onChange={(e) =>
+                setReglasDescuento((prev) => ({
+                  ...prev,
+                  monto_falta: e.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="descuento-config-action">
+            <button
+              type="button"
+              className="btn-guardar-turno"
+              disabled={cargandoReglas || guardandoReglas}
+              onClick={() => void guardarReglasDescuento()}
+            >
+              <IconosAdmin.Guardar />
+              <span>{guardandoReglas ? 'Guardando...' : 'Guardar Reglas'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
 
       <footer className="admin-footer">
         <span>EL HUAMANGUINO — Estación de Servicios</span>

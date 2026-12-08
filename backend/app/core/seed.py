@@ -1,6 +1,7 @@
 import logging
 from sqlalchemy.orm import Session
 
+from app.api.configuracion import obtener_o_crear_configuracion_descuento
 from app.api.turnos import asegurar_turnos_base
 from app.core.config import get_settings
 from app.core.database import SessionLocal
@@ -46,6 +47,7 @@ def ejecutar_seed_inicial() -> None:
     db = SessionLocal()
     try:
         asegurar_turnos_base(db)
+        obtener_o_crear_configuracion_descuento(db)
         if settings.ADMIN_PASSWORD:
             asegurar_admin_inicial(
                 db=db,

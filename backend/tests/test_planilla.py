@@ -539,3 +539,62 @@ def test_exportar_individual_excel_pdf_y_404(db_session):
         headers=_headers_autenticados(),
     )
     assert res_404.status_code == 404
+
+
+def test_configuracion_descuentos_y_calculo_dinamico(db_session):
+    emp = _crear_empleado(
+        db_session,
+        dni="70000030",
+        nombres="Regla Dinamica",
+        cargo="Grifero",
+        tarifa_hora=12.0,
+    )
+    _crear_turno_manana(db_session)
+    db_session.add_all(
+        [
+            AsistenciaModel(
+                empleado_id=emp.id,
+                fecha_hora=datetime(2026, 11, 17, 6, 10),
+                tipo_evento="ENTRADA",
+                estado="Tardanza",
+            ),
+            AsistenciaModel(
+                empleado_id=emp.id,
+                fecha_hora=datetime(2026, 11, 17, 14, 0),
+                tipo_evento="SALIDA",
+                estado="Completado",
+            ),
+            AsistenciaModel(
+                empleado_id=emp.id,
+                fecha_hora=datetime(2026, 11, 18, 6, 0),
+                tipo_evento="ENTRADA",
+                estado="Falta",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    # Requiere auth
+    assert client.get("/api/v1/configuracion/descuentos").status_code == 401
+
+    # Actualizar a monto_fijo = 0.50/min y monto_falta = 40.00
+    res_put = client.put(
+        "/api/v1/configuracion/descuentos",
+        headers=_headers_autenticados(),
+        json={
+            "tipo_descuento": "monto_fijo",
+            "monto_por_minuto": 0.50,
+            "monto_falta": 40.00,
+        },
+    )
+    assert res_put.status_code == 200
+    assert res_put.json()["tipo_descuento"] == "monto_fijo"
+    assert res_put.json()["monto_por_minuto"] == 0.5
+    assert res_put.json()["monto_falta"] == 40.0
+
+    # 10 min * 0.50 = 5.00 + 1 falta * 40.00 = 45.00
+    res_cierre = client.get(_url_cierre(), headers=_headers_autenticados())
+    assert res_cierre.status_code == 200
+    item = res_cierre.json()[0]
+    assert item["minutos_tardanza"] == 10
+    assert item["monto_descuento"] == 45.0

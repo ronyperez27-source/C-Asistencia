@@ -84,6 +84,7 @@ def _serializar_asistencia(
     registro: AsistenciaModel,
     empleado: EmpleadoModel,
     turnos: list[Turno],
+    config_descuento=None,
 ) -> dict:
     justificado = bool(registro.justificado)
 
@@ -94,10 +95,18 @@ def _serializar_asistencia(
         )
 
     monto_descuento = 0.0
-    if not justificado and minutos_tardanza > 0:
-        monto_descuento = PlanillaService.calcular_descuento_tardanza(
-            empleado.tarifa_hora, minutos_tardanza
-        )["monto_descuento"]
+    if not justificado:
+        if minutos_tardanza > 0:
+            tipo_desc = config_descuento.tipo_descuento if config_descuento else "proporcional_tarifa"
+            monto_min = config_descuento.monto_por_minuto if config_descuento else None
+            monto_descuento = PlanillaService.calcular_descuento_tardanza(
+                empleado.tarifa_hora,
+                minutos_tardanza,
+                tipo_descuento=tipo_desc,
+                monto_por_minuto=monto_min,
+            )["monto_descuento"]
+        elif registro.estado == "Falta" and config_descuento is not None:
+            monto_descuento = round(float(config_descuento.monto_falta or 0.0), 2)
 
     return {
         "id": registro.id,
@@ -162,9 +171,10 @@ def listar_asistencias(
         AsistenciaModel.fecha_hora.desc(), AsistenciaModel.id.desc()
     ).all()
     turnos = _obtener_turnos(db)
+    config_descuento = PlanillaService.obtener_configuracion_descuento(db)
 
     return [
-        _serializar_asistencia(registro, empleado, turnos)
+        _serializar_asistencia(registro, empleado, turnos, config_descuento)
         for registro, empleado in filas
     ]
 
@@ -243,7 +253,8 @@ def justificar_asistencia(
         )
 
     turnos = _obtener_turnos(db)
-    return _serializar_asistencia(registro, empleado, turnos)
+    config_descuento = PlanillaService.obtener_configuracion_descuento(db)
+    return _serializar_asistencia(registro, empleado, turnos, config_descuento)
 
 
 def registrar_marca(
