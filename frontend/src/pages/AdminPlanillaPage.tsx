@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Banknote,
+  Briefcase,
   CalendarDays,
   Clock,
   FileSpreadsheet,
@@ -8,6 +10,7 @@ import {
   Inbox,
   LoaderCircle,
   RefreshCw,
+  Search,
   Table2,
   Timer,
   Users,
@@ -24,9 +27,12 @@ interface CierreMensualItem {
   dni: string;
   nombres: string;
   cargo: string;
+  tarifa_hora: number;
   horas_trabajadas: number;
   minutos_tardanza: number;
+  pago_bruto: number;
   monto_descuento: number;
+  pago_neto: number;
 }
 
 type FormatoExportacion = 'excel' | 'pdf';
@@ -89,6 +95,8 @@ function obtenerIniciales(nombres: string | null): string {
 export default function AdminPlanillaPage() {
   const [mes, setMes] = useState<number>(MES_ACTUAL);
   const [anio, setAnio] = useState<number>(ANIO_ACTUAL);
+  const [busqueda, setBusqueda] = useState<string>('');
+  const [cargoFiltro, setCargoFiltro] = useState<string>('TODOS');
 
   const [datos, setDatos] = useState<CierreMensualItem[]>([]);
   const [cargando, setCargando] = useState<boolean>(true);
@@ -161,8 +169,15 @@ export default function AdminPlanillaPage() {
       setErrorExportacion(null);
 
       try {
+        const params = new URLSearchParams({
+          anio: String(anio),
+          mes: String(mes),
+        });
+        if (cargoFiltro !== 'TODOS') params.set('cargo', cargoFiltro);
+        if (busqueda.trim()) params.set('busqueda', busqueda.trim());
+
         const respuesta = await fetch(
-          `${API_BASE_URL}/planilla/exportar/${formato}?anio=${anio}&mes=${mes}`,
+          `${API_BASE_URL}/planilla/exportar/${formato}?${params.toString()}`,
           { headers: cabecerasAutenticadas() }
         );
 
@@ -208,27 +223,56 @@ export default function AdminPlanillaPage() {
         setExportando((previo) => ({ ...previo, [formato]: false }));
       }
     },
-    [anio, mes]
+    [anio, mes, cargoFiltro, busqueda]
   );
+
+  const cargosDisponibles = useMemo(() => {
+    const setCargos = new Set<string>();
+    for (const item of datos) {
+      if (item.cargo && item.cargo.trim()) {
+        setCargos.add(item.cargo.trim());
+      }
+    }
+    return Array.from(setCargos).sort((a, b) => a.localeCompare(b));
+  }, [datos]);
+
+  const datosFiltrados = useMemo(() => {
+    const termino = busqueda.trim().toLowerCase();
+    return datos.filter((item) => {
+      if (cargoFiltro !== 'TODOS' && item.cargo !== cargoFiltro) return false;
+      if (termino) {
+        const coincideNombre = item.nombres.toLowerCase().includes(termino);
+        const coincideDni = item.dni.toLowerCase().includes(termino);
+        if (!coincideNombre && !coincideDni) return false;
+      }
+      return true;
+    });
+  }, [datos, cargoFiltro, busqueda]);
 
   const totales = useMemo(() => {
     let horas = 0;
     let minutos = 0;
-    let monto = 0;
+    let bruto = 0;
+    let descuento = 0;
+    let neto = 0;
 
-    for (const item of datos) {
+    for (const item of datosFiltrados) {
       if (Number.isFinite(item.horas_trabajadas)) horas += item.horas_trabajadas;
       if (Number.isFinite(item.minutos_tardanza)) minutos += item.minutos_tardanza;
-      if (Number.isFinite(item.monto_descuento)) monto += item.monto_descuento;
+      if (Number.isFinite(item.pago_bruto)) bruto += item.pago_bruto;
+      if (Number.isFinite(item.monto_descuento)) descuento += item.monto_descuento;
+      if (Number.isFinite(item.pago_neto)) neto += item.pago_neto;
     }
 
     return {
-      empleados: datos.length,
+      empleados: datosFiltrados.length,
       horas: Math.round(horas * 100) / 100,
       minutos,
-      monto,
+      bruto: Math.round(bruto * 100) / 100,
+      descuento: Math.round(descuento * 100) / 100,
+      neto: Math.round(neto * 100) / 100,
     };
-  }, [datos]);
+  }, [datosFiltrados]);
 
   const periodo = `${MESES[mes - 1]} ${anio}`;
   const horaActualizacion = actualizadoEn?.toLocaleTimeString('es-PE', {
@@ -286,6 +330,43 @@ export default function AdminPlanillaPage() {
                     {ANIOS_DISPONIBLES.map((valor) => (
                       <option key={valor} value={valor}>
                         {valor}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="planilla-filtros__campo planilla-filtros__campo--busqueda">
+                <label className="planilla-filtros__label" htmlFor="planilla-busqueda">
+                  Trabajador / DNI
+                </label>
+                <div className="planilla-select-wrap">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    id="planilla-busqueda"
+                    type="search"
+                    value={busqueda}
+                    onChange={(evento) => setBusqueda(evento.target.value)}
+                    placeholder="Buscar por nombre o DNI…"
+                  />
+                </div>
+              </div>
+
+              <div className="planilla-filtros__campo">
+                <label className="planilla-filtros__label" htmlFor="planilla-cargo">
+                  Cargo
+                </label>
+                <div className="planilla-select-wrap">
+                  <Briefcase size={16} aria-hidden="true" />
+                  <select
+                    id="planilla-cargo"
+                    value={cargoFiltro}
+                    onChange={(evento) => setCargoFiltro(evento.target.value)}
+                  >
+                    <option value="TODOS">Todos los cargos</option>
+                    {cargosDisponibles.map((cargo) => (
+                      <option key={cargo} value={cargo}>
+                        {cargo}
                       </option>
                     ))}
                   </select>
@@ -426,32 +507,44 @@ export default function AdminPlanillaPage() {
             </div>
           </article>
 
-          <article className="planilla-card planilla-card--minutos">
+          <article className="planilla-card planilla-card--bruto">
             <div className="planilla-card__head">
               <div className="planilla-card__icon" aria-hidden="true">
-                <Timer size={18} />
+                <Banknote size={18} />
               </div>
-              <span className="planilla-card__label">Minutos de tardanza</span>
+              <span className="planilla-card__label">Pago bruto</span>
             </div>
             <div className="planilla-card__body">
-              <strong className="planilla-card__value">
-                {formatoEntero.format(totales.minutos)}
-                <span className="planilla-card__unit"> min</span>
-              </strong>
-              <span className="planilla-card__hint">Acumulado mensual de todo el personal</span>
+              <strong className="planilla-card__value">{formatearSoles(totales.bruto)}</strong>
+              <span className="planilla-card__hint">Ganancia por horas trabajadas</span>
             </div>
           </article>
 
           <article className="planilla-card planilla-card--monto">
             <div className="planilla-card__head">
               <div className="planilla-card__icon" aria-hidden="true">
-                <Wallet size={18} />
+                <Timer size={18} />
               </div>
               <span className="planilla-card__label">Descuento total</span>
             </div>
             <div className="planilla-card__body">
-              <strong className="planilla-card__value">{formatearSoles(totales.monto)}</strong>
-              <span className="planilla-card__hint">Descuento monetario consolidado (S/)</span>
+              <strong className="planilla-card__value">{formatearSoles(totales.descuento)}</strong>
+              <span className="planilla-card__hint">
+                {formatoEntero.format(totales.minutos)} min de tardanza acumulados
+              </span>
+            </div>
+          </article>
+
+          <article className="planilla-card planilla-card--neto">
+            <div className="planilla-card__head">
+              <div className="planilla-card__icon" aria-hidden="true">
+                <Wallet size={18} />
+              </div>
+              <span className="planilla-card__label">Neto a pagar</span>
+            </div>
+            <div className="planilla-card__body">
+              <strong className="planilla-card__value">{formatearSoles(totales.neto)}</strong>
+              <span className="planilla-card__hint">Total filtrado (bruto menos descuentos)</span>
             </div>
           </article>
         </section>
@@ -498,15 +591,20 @@ export default function AdminPlanillaPage() {
               <p>Calculando el cierre de {periodo}…</p>
               <span>Estamos consolidando las horas trabajadas y las tardanzas del periodo.</span>
             </div>
-          ) : datos.length === 0 ? (
+          ) : datosFiltrados.length === 0 ? (
             <div className="planilla-estado">
               <div className="planilla-estado__icon" aria-hidden="true">
                 <Inbox size={28} />
               </div>
-              <p>No hay trabajadores en el reporte para {periodo}</p>
+              <p>
+                {datos.length === 0
+                  ? `No hay trabajadores en el reporte para ${periodo}`
+                  : 'Ningún trabajador coincide con los filtros aplicados'}
+              </p>
               <span>
-                Verifica que existan empleados activos registrados en el sistema para el periodo
-                seleccionado.
+                {datos.length === 0
+                  ? 'Verifica que existan empleados activos registrados en el sistema para el periodo seleccionado.'
+                  : 'Ajusta o limpia la búsqueda por nombre/DNI o el filtro de cargo.'}
               </span>
             </div>
           ) : (
@@ -523,18 +621,27 @@ export default function AdminPlanillaPage() {
                     <th scope="col">Empleado</th>
                     <th scope="col">Cargo</th>
                     <th scope="col" className="planilla-tabla__num">
+                      Tarifa/h
+                    </th>
+                    <th scope="col" className="planilla-tabla__num">
                       Horas Trabajadas
                     </th>
                     <th scope="col" className="planilla-tabla__num">
-                      Minutos de Tardanza
+                      Tardanza
+                    </th>
+                    <th scope="col" className="planilla-tabla__num">
+                      Pago Bruto (S/)
                     </th>
                     <th scope="col" className="planilla-tabla__num">
                       Descuento (S/)
                     </th>
+                    <th scope="col" className="planilla-tabla__num">
+                      Neto a Pagar (S/)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {datos.map((item, indice) => {
+                  {datosFiltrados.map((item, indice) => {
                     const sinTardanza = item.minutos_tardanza === 0;
                     const clave = `${item.empleado_id ?? item.dni ?? 'fila'}-${indice}`;
 
@@ -575,6 +682,9 @@ export default function AdminPlanillaPage() {
                           </span>
                         </td>
                         <td className="planilla-tabla__num">
+                          <span className="planilla-horas">{formatearSoles(item.tarifa_hora)}</span>
+                        </td>
+                        <td className="planilla-tabla__num">
                           <span className="planilla-horas">
                             {formatearHoras(item.horas_trabajadas)}
                           </span>
@@ -590,6 +700,9 @@ export default function AdminPlanillaPage() {
                           </span>
                         </td>
                         <td className="planilla-tabla__num">
+                          <span className="planilla-horas">{formatearSoles(item.pago_bruto)}</span>
+                        </td>
+                        <td className="planilla-tabla__num">
                           <span
                             className={`planilla-monto ${
                               sinTardanza ? 'planilla-monto--cero' : ''
@@ -598,20 +711,26 @@ export default function AdminPlanillaPage() {
                             {formatearSoles(item.monto_descuento)}
                           </span>
                         </td>
+                        <td className="planilla-tabla__num">
+                          <span className="planilla-neto">{formatearSoles(item.pago_neto)}</span>
+                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colSpan={3} className="planilla-tabla__total-label">
-                      Total consolidado
+                    <td colSpan={4} className="planilla-tabla__total-label">
+                      Total consolidado ({totales.empleados}{' '}
+                      {totales.empleados === 1 ? 'trabajador' : 'trabajadores'})
                     </td>
                     <td className="planilla-tabla__num">{formatearHoras(totales.horas)}</td>
                     <td className="planilla-tabla__num">
                       {formatoEntero.format(totales.minutos)} min
                     </td>
-                    <td className="planilla-tabla__num">{formatearSoles(totales.monto)}</td>
+                    <td className="planilla-tabla__num">{formatearSoles(totales.bruto)}</td>
+                    <td className="planilla-tabla__num">{formatearSoles(totales.descuento)}</td>
+                    <td className="planilla-tabla__num">{formatearSoles(totales.neto)}</td>
                   </tr>
                 </tfoot>
               </table>

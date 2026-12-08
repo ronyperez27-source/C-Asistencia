@@ -83,6 +83,11 @@
   min-width: 0;
 }
 
+.planilla-filtros__campo--busqueda {
+  flex: 1 1 210px;
+  width: auto;
+}
+
 .planilla-filtros__label {
   font-size: 0.72rem;
   font-weight: 800;
@@ -104,7 +109,8 @@
   pointer-events: none;
 }
 
-.planilla-select-wrap select {
+.planilla-select-wrap select,
+.planilla-select-wrap input {
   width: 100%;
   padding: 0.6rem 0.85rem 0.6rem 2.2rem;
   border: 1px solid #cbd5e1;
@@ -114,16 +120,21 @@
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-  cursor: pointer;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.planilla-select-wrap select:hover {
+.planilla-select-wrap select {
+  cursor: pointer;
+}
+
+.planilla-select-wrap select:hover,
+.planilla-select-wrap input:hover {
   border-color: #94a3b8;
 }
 
-.planilla-select-wrap select:focus {
+.planilla-select-wrap select:focus,
+.planilla-select-wrap input:focus {
   border-color: #ea580c;
   box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
@@ -277,7 +288,7 @@
 /* ── Tarjetas de resumen ────────────────────────────────────── */
 .planilla-resumen {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   gap: 1rem;
   min-width: 0;
 }
@@ -340,6 +351,24 @@
   --planilla-card-accent: #dc2626;
   --planilla-card-soft: #fef2f2;
   --planilla-card-border: #fecaca;
+}
+
+.planilla-card--bruto {
+  --planilla-card-accent: #0284c7;
+  --planilla-card-soft: #f0f9ff;
+  --planilla-card-border: #bae6fd;
+}
+
+.planilla-card--neto {
+  --planilla-card-accent: #15803d;
+  --planilla-card-soft: #f0fdf4;
+  --planilla-card-border: #bbf7d0;
+}
+
+.planilla-neto {
+  font-weight: 800;
+  color: #15803d;
+  font-variant-numeric: tabular-nums;
 }
 
 .planilla-card__head {
