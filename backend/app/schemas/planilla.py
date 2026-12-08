@@ -16,6 +16,9 @@ class CierreMensualItemResponse(BaseModel):
     dni: str
     nombres: str
     cargo: str
+    tarifa_hora: float
     horas_trabajadas: float
     minutos_tardanza: int
+    pago_bruto: float
     monto_descuento: float
+    pago_neto: float

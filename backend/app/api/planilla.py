@@ -24,20 +24,30 @@ def simular_descuento(
 def cierre_mensual_descuentos(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
+    empleado_id: int | None = Query(None, gt=0),
+    cargo: str | None = Query(None),
+    busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
-    return PlanillaService.ejecutar_cierre_mensual(db, anio, mes)
+    return PlanillaService.ejecutar_cierre_mensual(
+        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+    )
 
 
 @router.get("/exportar/excel")
 def exportar_excel(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
+    empleado_id: int | None = Query(None, gt=0),
+    cargo: str | None = Query(None),
+    busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
-    datos = PlanillaService.ejecutar_cierre_mensual(db, anio, mes)
+    datos = PlanillaService.ejecutar_cierre_mensual(
+        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+    )
     archivo = PlanillaService.generar_excel_cierre_mensual(datos, anio, mes)
     return Response(
         content=archivo.getvalue(),
@@ -52,10 +62,15 @@ def exportar_excel(
 def exportar_pdf(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
+    empleado_id: int | None = Query(None, gt=0),
+    cargo: str | None = Query(None),
+    busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
-    datos = PlanillaService.ejecutar_cierre_mensual(db, anio, mes)
+    datos = PlanillaService.ejecutar_cierre_mensual(
+        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+    )
     archivo = PlanillaService.generar_pdf_cierre_mensual(datos, anio, mes)
     return Response(
         content=archivo.getvalue(),

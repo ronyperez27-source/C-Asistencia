@@ -138,9 +138,12 @@ def test_cierre_incluye_empleado_activo_sin_asistencias(db_session):
         "dni": "70000001",
         "nombres": "Sin Asistencias",
         "cargo": "Grifero",
+        "tarifa_hora": 15.0,
         "horas_trabajadas": 0.0,
         "minutos_tardanza": 0,
+        "pago_bruto": 0.0,
         "monto_descuento": 0.0,
+        "pago_neto": 0.0,
     }
 
 
@@ -173,7 +176,9 @@ def test_cierre_calcula_horas_de_jornada_completa(db_session):
     assert len(data) == 1
     assert data[0]["horas_trabajadas"] == 8.0
     assert data[0]["minutos_tardanza"] == 0
+    assert data[0]["pago_bruto"] == 96.0
     assert data[0]["monto_descuento"] == 0.0
+    assert data[0]["pago_neto"] == 96.0
 
 
 def test_cierre_calcula_tardanza_y_descuento(db_session):
@@ -210,7 +215,9 @@ def test_cierre_calcula_tardanza_y_descuento(db_session):
     assert len(data) == 1
     assert data[0]["horas_trabajadas"] == 7.75
     assert data[0]["minutos_tardanza"] == 15
+    assert data[0]["pago_bruto"] == 93.0
     assert data[0]["monto_descuento"] == 3.0
+    assert data[0]["pago_neto"] == 90.0
 
 
 def test_cierre_omite_tardanza_justificada(db_session):
@@ -340,24 +347,32 @@ def test_exportar_excel_con_token(db_session):
     assert hoja["A1"].value == (
         "Grifo El Huamanguino - Reporte de Planilla (11/2026)"
     )
-    assert [hoja.cell(row=3, column=columna).value for columna in range(1, 7)] == [
+    assert [hoja.cell(row=3, column=columna).value for columna in range(1, 10)] == [
         "DNI",
         "Empleado",
         "Cargo",
+        "Tarifa/h (S/)",
         "Horas Trabajadas",
         "Minutos Tardanza",
-        "Descuento Monetario (S/)",
+        "Pago Bruto (S/)",
+        "Descuento (S/)",
+        "Neto a Pagar (S/)",
     ]
     assert hoja["A4"].value == "70000005"
     assert hoja["B4"].value == "Exportación Excel"
     assert hoja["C4"].value == "Grifero"
-    assert hoja["D4"].value == 7.75
-    assert hoja["E4"].value == 15
-    assert hoja["F4"].value == 3.0
+    assert hoja["D4"].value == 12.0
+    assert hoja["E4"].value == 7.75
+    assert hoja["F4"].value == 15
+    assert hoja["G4"].value == 93.0
+    assert hoja["H4"].value == 3.0
+    assert hoja["I4"].value == 90.0
     assert hoja["A5"].value == "TOTAL"
-    assert hoja["D5"].value == 7.75
-    assert hoja["E5"].value == 15
-    assert hoja["F5"].value == 3.0
+    assert hoja["E5"].value == 7.75
+    assert hoja["F5"].value == 15
+    assert hoja["G5"].value == 93.0
+    assert hoja["H5"].value == 3.0
+    assert hoja["I5"].value == 90.0
 
 
 def test_exportar_pdf_con_token(db_session):
@@ -400,3 +415,55 @@ def test_exportar_pdf_con_token(db_session):
     )
     assert len(respuesta.content) > 0
     assert respuesta.content.startswith(b"%PDF")
+
+
+def test_cierre_filtros_por_cargo_y_busqueda(db_session):
+    emp1 = _crear_empleado(
+        db_session,
+        dni="70000010",
+        nombres="Carlos Mendoza",
+        cargo="Grifero",
+        tarifa_hora=10.0,
+    )
+    _crear_empleado(
+        db_session,
+        dni="70000011",
+        nombres="Lucia Quispe",
+        cargo="Supervisor",
+        tarifa_hora=15.0,
+    )
+    _crear_turno_manana(db_session)
+    db_session.add_all(
+        [
+            AsistenciaModel(
+                empleado_id=emp1.id,
+                fecha_hora=datetime(2026, 11, 15, 6, 0),
+                tipo_evento="ENTRADA",
+                estado="A tiempo",
+            ),
+            AsistenciaModel(
+                empleado_id=emp1.id,
+                fecha_hora=datetime(2026, 11, 15, 14, 0),
+                tipo_evento="SALIDA",
+                estado="Completado",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    res_cargo = client.get(
+        f"{_url_cierre()}&cargo=Supervisor",
+        headers=_headers_autenticados(),
+    )
+    assert res_cargo.status_code == 200
+    assert [item["dni"] for item in res_cargo.json()] == ["70000011"]
+
+    res_busq = client.get(
+        f"{_url_cierre()}&busqueda=Carlos",
+        headers=_headers_autenticados(),
+    )
+    assert res_busq.status_code == 200
+    data_busq = res_busq.json()
+    assert len(data_busq) == 1
+    assert data_busq[0]["pago_bruto"] == 80.0
+    assert data_busq[0]["pago_neto"] == 80.0
