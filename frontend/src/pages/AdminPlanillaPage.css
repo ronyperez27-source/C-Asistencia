@@ -207,6 +207,13 @@
   background-color: #991b1b;
 }
 
+.planilla-exportar__alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
 .planilla-exportar__acciones {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -808,7 +815,14 @@
     grid-column: 1 / -1;
   }
 
-  .planilla-exportar__acciones {
+  .planilla-exportar__alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.planilla-exportar__acciones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
@@ -853,7 +867,14 @@
     grid-template-columns: 1fr;
   }
 
-  .planilla-exportar__acciones {
+  .planilla-exportar__alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.planilla-exportar__acciones {
     grid-template-columns: 1fr;
   }
 }
