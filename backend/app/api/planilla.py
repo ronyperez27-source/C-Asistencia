@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -48,8 +48,16 @@ def exportar_excel(
     datos = PlanillaService.ejecutar_cierre_mensual(
         db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
     )
-    archivo = PlanillaService.generar_excel_cierre_mensual(datos, anio, mes)
-    sufijo = f"_{datos[0]['dni']}" if empleado_id is not None and len(datos) == 1 else ""
+    if empleado_id is not None and not datos:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Empleado no encontrado o inactivo",
+        )
+    es_individual = empleado_id is not None and len(datos) == 1
+    archivo = PlanillaService.generar_excel_cierre_mensual(
+        datos, anio, mes, es_individual=es_individual
+    )
+    sufijo = f"_{datos[0]['dni']}" if es_individual else ""
     return Response(
         content=archivo.getvalue(),
         media_type=MEDIA_TYPE_EXCEL,
@@ -72,8 +80,16 @@ def exportar_pdf(
     datos = PlanillaService.ejecutar_cierre_mensual(
         db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
     )
-    archivo = PlanillaService.generar_pdf_cierre_mensual(datos, anio, mes)
-    sufijo = f"_{datos[0]['dni']}" if empleado_id is not None and len(datos) == 1 else ""
+    if empleado_id is not None and not datos:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Empleado no encontrado o inactivo",
+        )
+    es_individual = empleado_id is not None and len(datos) == 1
+    archivo = PlanillaService.generar_pdf_cierre_mensual(
+        datos, anio, mes, es_individual=es_individual
+    )
+    sufijo = f"_{datos[0]['dni']}" if es_individual else ""
     return Response(
         content=archivo.getvalue(),
         media_type=MEDIA_TYPE_PDF,

@@ -467,3 +467,75 @@ def test_cierre_filtros_por_cargo_y_busqueda(db_session):
     assert len(data_busq) == 1
     assert data_busq[0]["pago_bruto"] == 80.0
     assert data_busq[0]["pago_neto"] == 80.0
+
+
+def test_exportar_individual_excel_pdf_y_404(db_session):
+    emp1 = _crear_empleado(
+        db_session,
+        dni="70000020",
+        nombres="Individual Uno",
+        cargo="Grifero",
+        tarifa_hora=12.0,
+    )
+    _crear_empleado(
+        db_session,
+        dni="70000021",
+        nombres="Individual Dos",
+        cargo="Supervisor",
+        tarifa_hora=15.0,
+    )
+    _crear_turno_manana(db_session)
+    db_session.add_all(
+        [
+            AsistenciaModel(
+                empleado_id=emp1.id,
+                fecha_hora=datetime(2026, 11, 16, 6, 0),
+                tipo_evento="ENTRADA",
+                estado="A tiempo",
+            ),
+            AsistenciaModel(
+                empleado_id=emp1.id,
+                fecha_hora=datetime(2026, 11, 16, 14, 0),
+                tipo_evento="SALIDA",
+                estado="Completado",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    res_xls = client.get(
+        "/api/v1/planilla/exportar/excel",
+        params={"anio": 2026, "mes": 11, "empleado_id": emp1.id},
+        headers=_headers_autenticados(),
+    )
+    assert res_xls.status_code == 200
+    assert (
+        res_xls.headers["content-disposition"]
+        == 'attachment; filename="planilla_2026_11_70000020.xlsx"'
+    )
+    wb = load_workbook(BytesIO(res_xls.content))
+    ws = wb.active
+    assert ws["A1"].value == (
+        "Grifo El Huamanguino - Reporte Individual: Individual Uno (DNI 70000020) (11/2026)"
+    )
+    assert ws["A4"].value == "70000020"
+    assert ws["A5"].value == "TOTAL"
+
+    res_pdf = client.get(
+        "/api/v1/planilla/exportar/pdf",
+        params={"anio": 2026, "mes": 11, "empleado_id": emp1.id},
+        headers=_headers_autenticados(),
+    )
+    assert res_pdf.status_code == 200
+    assert (
+        res_pdf.headers["content-disposition"]
+        == 'attachment; filename="planilla_2026_11_70000020.pdf"'
+    )
+    assert res_pdf.content.startswith(b"%PDF")
+
+    res_404 = client.get(
+        "/api/v1/planilla/exportar/excel",
+        params={"anio": 2026, "mes": 11, "empleado_id": 99999},
+        headers=_headers_autenticados(),
+    )
+    assert res_404.status_code == 404

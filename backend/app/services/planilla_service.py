@@ -211,7 +211,10 @@ class PlanillaService:
 
     @staticmethod
     def generar_excel_cierre_mensual(
-        datos: list[dict], anio: int, mes: int
+        datos: list[dict],
+        anio: int,
+        mes: int,
+        es_individual: bool = False,
     ) -> BytesIO:
         """Genera el reporte de planilla en Excel (XLSX) en memoria."""
         periodo = f"{mes:02d}/{anio}"
@@ -221,7 +224,14 @@ class PlanillaService:
 
         hoja.merge_cells("A1:I1")
         titulo = hoja["A1"]
-        titulo.value = f"Grifo El Huamanguino - Reporte de Planilla ({periodo})"
+        if es_individual and len(datos) == 1:
+            emp_nombre = PlanillaService._sanitizar_celda_excel(datos[0].get("nombres", ""))
+            emp_dni = PlanillaService._sanitizar_celda_excel(datos[0].get("dni", ""))
+            titulo.value = (
+                f"Grifo El Huamanguino - Reporte Individual: {emp_nombre} (DNI {emp_dni}) ({periodo})"
+            )
+        else:
+            titulo.value = f"Grifo El Huamanguino - Reporte de Planilla ({periodo})"
         titulo.font = Font(bold=True, size=14, color="FFFFFF")
         titulo.fill = PatternFill("solid", fgColor="071426")
         titulo.alignment = Alignment(horizontal="center", vertical="center")
@@ -312,11 +322,22 @@ class PlanillaService:
 
     @staticmethod
     def generar_pdf_cierre_mensual(
-        datos: list[dict], anio: int, mes: int
+        datos: list[dict],
+        anio: int,
+        mes: int,
+        es_individual: bool = False,
     ) -> BytesIO:
         """Genera el reporte de planilla en PDF en memoria."""
         periodo = f"{mes:02d}/{anio}"
         buffer = BytesIO()
+
+        subtitulo_texto = f"Reporte de Planilla - Periodo {periodo}"
+        if es_individual and len(datos) == 1:
+            emp_nombre = str(datos[0].get("nombres", ""))
+            emp_dni = str(datos[0].get("dni", ""))
+            subtitulo_texto = (
+                f"Reporte Individual - {emp_nombre} (DNI {emp_dni}) - Periodo {periodo}"
+            )
 
         documento = SimpleDocTemplate(
             buffer,
@@ -325,7 +346,7 @@ class PlanillaService:
             leftMargin=22,
             topMargin=26,
             bottomMargin=26,
-            title=f"Reporte de Planilla {periodo}",
+            title=subtitulo_texto,
             author="Grifo El Huamanguino",
         )
 
@@ -353,7 +374,7 @@ class PlanillaService:
 
         elementos = [
             Paragraph("Grifo El Huamanguino", estilo_titulo),
-            Paragraph(f"Reporte de Planilla - Periodo {periodo}", estilo_subtitulo),
+            Paragraph(subtitulo_texto, estilo_subtitulo),
         ]
 
         filas: list[list[str]] = [
