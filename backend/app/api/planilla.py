@@ -25,13 +25,22 @@ def cierre_mensual_descuentos(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
     empleado_id: int | None = Query(None, gt=0),
+    trabajador_id: int | None = Query(None, gt=0),
+    dni: str | None = Query(None),
     cargo: str | None = Query(None),
     busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
+    id_objetivo = empleado_id if empleado_id is not None else trabajador_id
     return PlanillaService.ejecutar_cierre_mensual(
-        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+        db,
+        anio,
+        mes,
+        empleado_id=id_objetivo,
+        cargo=cargo,
+        busqueda=busqueda,
+        dni=dni,
     )
 
 
@@ -40,20 +49,31 @@ def exportar_excel(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
     empleado_id: int | None = Query(None, gt=0),
+    trabajador_id: int | None = Query(None, gt=0),
+    dni: str | None = Query(None),
     cargo: str | None = Query(None),
     busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
+    id_objetivo = empleado_id if empleado_id is not None else trabajador_id
+    dni_limpio = dni.strip() if dni and dni.strip() else None
     datos = PlanillaService.ejecutar_cierre_mensual(
-        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+        db,
+        anio,
+        mes,
+        empleado_id=id_objetivo,
+        cargo=cargo,
+        busqueda=busqueda,
+        dni=dni_limpio,
     )
-    if empleado_id is not None and not datos:
+    filtro_individual = id_objetivo is not None or dni_limpio is not None
+    if filtro_individual and not datos:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Empleado no encontrado o inactivo",
         )
-    es_individual = empleado_id is not None and len(datos) == 1
+    es_individual = filtro_individual and len(datos) == 1
     archivo = PlanillaService.generar_excel_cierre_mensual(
         datos, anio, mes, es_individual=es_individual
     )
@@ -72,20 +92,31 @@ def exportar_pdf(
     anio: int = Query(..., ge=2020, le=2100),
     mes: int = Query(..., ge=1, le=12),
     empleado_id: int | None = Query(None, gt=0),
+    trabajador_id: int | None = Query(None, gt=0),
+    dni: str | None = Query(None),
     cargo: str | None = Query(None),
     busqueda: str | None = Query(None),
     db: Session = Depends(get_db),
     _usuario_actual: dict = Depends(get_current_user),
 ):
+    id_objetivo = empleado_id if empleado_id is not None else trabajador_id
+    dni_limpio = dni.strip() if dni and dni.strip() else None
     datos = PlanillaService.ejecutar_cierre_mensual(
-        db, anio, mes, empleado_id=empleado_id, cargo=cargo, busqueda=busqueda
+        db,
+        anio,
+        mes,
+        empleado_id=id_objetivo,
+        cargo=cargo,
+        busqueda=busqueda,
+        dni=dni_limpio,
     )
-    if empleado_id is not None and not datos:
+    filtro_individual = id_objetivo is not None or dni_limpio is not None
+    if filtro_individual and not datos:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Empleado no encontrado o inactivo",
         )
-    es_individual = empleado_id is not None and len(datos) == 1
+    es_individual = filtro_individual and len(datos) == 1
     archivo = PlanillaService.generar_pdf_cierre_mensual(
         datos, anio, mes, es_individual=es_individual
     )
