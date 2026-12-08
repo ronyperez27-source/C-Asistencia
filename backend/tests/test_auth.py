@@ -176,8 +176,21 @@ def test_cambiar_password_admin_endpoint_exitoso_y_validaciones():
             json={"password_actual": "ClaveInicial123", "password_nueva": "NuevaClave456"},
         )
         assert r_ok.status_code == 200
+        assert r_ok.json()["username"] == "admin_test"
+        assert r_ok.json()["access_token"]
         db.refresh(admin)
         assert SecurityManager.verify_password("NuevaClave456", admin.password_hash)
+
+        # Cambio solo de username -> 200, actualiza username y devuelve nuevo JWT
+        r_user = client.patch(
+            "/api/v1/auth/cambiar-password",
+            headers=headers,
+            json={"nuevo_username": "admin_nuevo", "password_actual": "NuevaClave456"},
+        )
+        assert r_user.status_code == 200
+        assert r_user.json()["username"] == "admin_nuevo"
+        db.refresh(admin)
+        assert admin.username == "admin_nuevo"
     finally:
         if prev is None:
             app.dependency_overrides.pop(get_db, None)

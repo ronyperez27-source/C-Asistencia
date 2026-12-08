@@ -77,6 +77,20 @@ const IconosNav = {
   ),
 };
 
+function obtenerUsernameDeToken(): string {
+  const token = localStorage.getItem('token_admin') || localStorage.getItem('token');
+  if (!token) return '';
+  try {
+    const payloadBase64 = token.split('.')[1];
+    if (!payloadBase64) return '';
+    const json = atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'));
+    const payload = JSON.parse(json) as { sub?: unknown };
+    return typeof payload.sub === 'string' ? payload.sub : '';
+  } catch {
+    return '';
+  }
+}
+
 export function AdminNavbar({
   alertas,
   pendientes,
@@ -91,6 +105,8 @@ export function AdminNavbar({
 
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [modalClaveAbierto, setModalClaveAbierto] = useState(false);
+  const [usernameActual, setUsernameActual] = useState('');
+  const [nuevoUsername, setNuevoUsername] = useState('');
   const [passwordActual, setPasswordActual] = useState('');
   const [passwordNueva, setPasswordNueva] = useState('');
   const [confirmarPassword, setConfirmarPassword] = useState('');
@@ -117,6 +133,9 @@ export function AdminNavbar({
   };
 
   const abrirModalClave = () => {
+    const actual = obtenerUsernameDeToken();
+    setUsernameActual(actual);
+    setNuevoUsername(actual);
     setPasswordActual('');
     setPasswordNueva('');
     setConfirmarPassword('');
@@ -136,17 +155,34 @@ export function AdminNavbar({
     setErrorClave(null);
     setExitoClave(null);
 
+    const usernameLimpio = nuevoUsername.trim();
+    if (usernameLimpio.length < 3 || /\s/.test(usernameLimpio)) {
+      setErrorClave('El usuario debe tener al menos 3 caracteres y sin espacios.');
+      return;
+    }
+
+    const cambiaUsername = usernameLimpio !== usernameActual;
+    const cambiaPassword = passwordNueva.length > 0;
+
+    if (!cambiaUsername && !cambiaPassword) {
+      setErrorClave('Modifica el usuario o ingresa una nueva contraseña.');
+      return;
+    }
+
     if (!passwordActual) {
-      setErrorClave('Ingresa tu contraseña actual.');
+      setErrorClave('Ingresa tu contraseña actual para confirmar.');
       return;
     }
-    if (passwordNueva.length < 6) {
-      setErrorClave('La nueva contraseña debe tener al menos 6 caracteres.');
-      return;
-    }
-    if (passwordNueva !== confirmarPassword) {
-      setErrorClave('Las contraseñas nuevas no coinciden.');
-      return;
+
+    if (cambiaPassword) {
+      if (passwordNueva.length < 6) {
+        setErrorClave('La nueva contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (passwordNueva !== confirmarPassword) {
+        setErrorClave('Las contraseñas nuevas no coinciden.');
+        return;
+      }
     }
 
     const token = localStorage.getItem('token_admin') || localStorage.getItem('token');
@@ -157,27 +193,38 @@ export function AdminNavbar({
 
     setGuardandoClave(true);
     try {
+      const payload: {
+        password_actual: string;
+        nuevo_username?: string;
+        password_nueva?: string;
+      } = {
+        password_actual: passwordActual,
+      };
+      if (cambiaUsername) payload.nuevo_username = usernameLimpio;
+      if (cambiaPassword) payload.password_nueva = passwordNueva;
+
       const res = await fetch(`${API_BASE_URL}/auth/cambiar-password`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          password_actual: passwordActual,
-          password_nueva: passwordNueva,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setExitoClave(data.mensaje || 'Contraseña actualizada correctamente.');
+        if (typeof data.access_token === 'string' && data.access_token) {
+          localStorage.setItem('token', data.access_token);
+          localStorage.setItem('token_admin', data.access_token);
+        }
+        setExitoClave(data.mensaje || 'Credenciales actualizadas correctamente.');
         setTimeout(() => {
           setModalClaveAbierto(false);
           setExitoClave(null);
         }, 1200);
       } else {
-        setErrorClave(data.detail || 'No se pudo actualizar la contraseña.');
+        setErrorClave(data.detail || 'No se pudieron actualizar las credenciales.');
       }
     } catch {
       setErrorClave('Error de conexión con el servidor.');
@@ -355,11 +402,11 @@ export function AdminNavbar({
           type="button"
           onClick={abrirModalClave}
           className="unified-btn-clave"
-          title="Cambiar clave"
-          aria-label="Cambiar clave"
+          title="Usuario y clave"
+          aria-label="Usuario y clave"
         >
           <IconosNav.Llave />
-          <span className="unified-btn-label">Cambiar clave</span>
+          <span className="unified-btn-label">Usuario y clave</span>
         </button>
         <button
           type="button"
@@ -388,10 +435,10 @@ export function AdminNavbar({
               </div>
               <div>
                 <h2 id="clave-modal-titulo" className="clave-modal-title">
-                  Cambiar contraseña de administrador
+                  Cuenta de administrador
                 </h2>
                 <p className="clave-modal-subtitle">
-                  Actualiza tu clave de acceso al panel administrativo.
+                  Actualiza tu usuario o contraseña de acceso al panel.
                 </p>
               </div>
             </div>
@@ -399,6 +446,18 @@ export function AdminNavbar({
             <form onSubmit={handleCambiarPassword} className="clave-modal-form" noValidate>
               {errorClave && <div className="clave-modal-alerta clave-modal-alerta--error">{errorClave}</div>}
               {exitoClave && <div className="clave-modal-alerta clave-modal-alerta--exito">{exitoClave}</div>}
+
+              <div className="clave-modal-field">
+                <label htmlFor="admin-username">Usuario</label>
+                <input
+                  id="admin-username"
+                  type="text"
+                  value={nuevoUsername}
+                  onChange={(e) => setNuevoUsername(e.target.value)}
+                  placeholder="Nombre de usuario (mínimo 3 caracteres)"
+                  autoComplete="username"
+                />
+              </div>
 
               <div className="clave-modal-field">
                 <label htmlFor="clave-actual">Contraseña actual</label>
@@ -423,13 +482,13 @@ export function AdminNavbar({
               </div>
 
               <div className="clave-modal-field">
-                <label htmlFor="clave-nueva">Nueva contraseña (mínimo 6 caracteres)</label>
+                <label htmlFor="clave-nueva">Nueva contraseña (opcional, mín. 6 caracteres)</label>
                 <input
                   id="clave-nueva"
                   type="password"
                   value={passwordNueva}
                   onChange={(e) => setPasswordNueva(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Déjalo vacío si solo cambias el usuario"
                   autoComplete="new-password"
                 />
               </div>
@@ -460,7 +519,7 @@ export function AdminNavbar({
                   className="clave-modal-btn-guardar"
                   disabled={guardandoClave}
                 >
-                  {guardandoClave ? 'Guardando…' : 'Actualizar clave'}
+                  {guardandoClave ? 'Guardando…' : 'Guardar cambios'}
                 </button>
               </div>
             </form>
