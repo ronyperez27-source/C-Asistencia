@@ -95,6 +95,7 @@ function obtenerIniciales(nombres: string | null): string {
 export default function AdminPlanillaPage() {
   const [mes, setMes] = useState<number>(MES_ACTUAL);
   const [anio, setAnio] = useState<number>(ANIO_ACTUAL);
+  const [empleadoIdFiltro, setEmpleadoIdFiltro] = useState<number | ''>('');
   const [busqueda, setBusqueda] = useState<string>('');
   const [cargoFiltro, setCargoFiltro] = useState<string>('TODOS');
 
@@ -164,7 +165,10 @@ export default function AdminPlanillaPage() {
   }, [cargarCierre]);
 
   const exportarReporte = useCallback(
-    async (formato: FormatoExportacion) => {
+    async (
+      formato: FormatoExportacion,
+      empleadoObjetivo?: { id: number; dni?: string }
+    ) => {
       setExportando((previo) => ({ ...previo, [formato]: true }));
       setErrorExportacion(null);
 
@@ -173,8 +177,14 @@ export default function AdminPlanillaPage() {
           anio: String(anio),
           mes: String(mes),
         });
-        if (cargoFiltro !== 'TODOS') params.set('cargo', cargoFiltro);
-        if (busqueda.trim()) params.set('busqueda', busqueda.trim());
+
+        const idSeleccionado = empleadoObjetivo?.id ?? (empleadoIdFiltro !== '' ? empleadoIdFiltro : null);
+        if (idSeleccionado !== null) {
+          params.set('empleado_id', String(idSeleccionado));
+        } else {
+          if (cargoFiltro !== 'TODOS') params.set('cargo', cargoFiltro);
+          if (busqueda.trim()) params.set('busqueda', busqueda.trim());
+        }
 
         const respuesta = await fetch(
           `${API_BASE_URL}/planilla/exportar/${formato}?${params.toString()}`,
@@ -204,11 +214,17 @@ export default function AdminPlanillaPage() {
         const blob = await respuesta.blob();
         const extension = formato === 'excel' ? 'xlsx' : 'pdf';
         const mesFormateado = String(mes).padStart(2, '0');
+        const dniSeleccionado =
+          empleadoObjetivo?.dni ??
+          (idSeleccionado !== null
+            ? datos.find((item) => item.empleado_id === idSeleccionado)?.dni
+            : undefined);
+        const sufijo = dniSeleccionado ? `_${dniSeleccionado}` : '';
         const url = URL.createObjectURL(blob);
 
         const enlace = document.createElement('a');
         enlace.href = url;
-        enlace.download = `planilla_${anio}_${mesFormateado}.${extension}`;
+        enlace.download = `planilla_${anio}_${mesFormateado}${sufijo}.${extension}`;
         document.body.appendChild(enlace);
         enlace.click();
         enlace.remove();
@@ -223,7 +239,7 @@ export default function AdminPlanillaPage() {
         setExportando((previo) => ({ ...previo, [formato]: false }));
       }
     },
-    [anio, mes, cargoFiltro, busqueda]
+    [anio, mes, empleadoIdFiltro, cargoFiltro, busqueda, datos]
   );
 
   const cargosDisponibles = useMemo(() => {
@@ -239,6 +255,7 @@ export default function AdminPlanillaPage() {
   const datosFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
     return datos.filter((item) => {
+      if (empleadoIdFiltro !== '' && item.empleado_id !== empleadoIdFiltro) return false;
       if (cargoFiltro !== 'TODOS' && item.cargo !== cargoFiltro) return false;
       if (termino) {
         const coincideNombre = item.nombres.toLowerCase().includes(termino);
@@ -247,7 +264,7 @@ export default function AdminPlanillaPage() {
       }
       return true;
     });
-  }, [datos, cargoFiltro, busqueda]);
+  }, [datos, empleadoIdFiltro, cargoFiltro, busqueda]);
 
   const totales = useMemo(() => {
     let horas = 0;
@@ -337,8 +354,32 @@ export default function AdminPlanillaPage() {
               </div>
 
               <div className="planilla-filtros__campo planilla-filtros__campo--busqueda">
+                <label className="planilla-filtros__label" htmlFor="planilla-empleado">
+                  Trabajador
+                </label>
+                <div className="planilla-select-wrap">
+                  <Users size={16} aria-hidden="true" />
+                  <select
+                    id="planilla-empleado"
+                    value={empleadoIdFiltro}
+                    onChange={(evento) => {
+                      const val = evento.target.value;
+                      setEmpleadoIdFiltro(val ? Number(val) : '');
+                    }}
+                  >
+                    <option value="">Todos los trabajadores</option>
+                    {datos.map((emp) => (
+                      <option key={emp.empleado_id} value={emp.empleado_id}>
+                        {emp.nombres} ({emp.dni})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="planilla-filtros__campo planilla-filtros__campo--busqueda">
                 <label className="planilla-filtros__label" htmlFor="planilla-busqueda">
-                  Trabajador / DNI
+                  Buscar
                 </label>
                 <div className="planilla-select-wrap">
                   <Search size={16} aria-hidden="true" />
@@ -347,7 +388,7 @@ export default function AdminPlanillaPage() {
                     type="search"
                     value={busqueda}
                     onChange={(evento) => setBusqueda(evento.target.value)}
-                    placeholder="Buscar por nombre o DNI…"
+                    placeholder="Nombre o DNI…"
                   />
                 </div>
               </div>
@@ -638,6 +679,9 @@ export default function AdminPlanillaPage() {
                     <th scope="col" className="planilla-tabla__num">
                       Neto a Pagar (S/)
                     </th>
+                    <th scope="col" className="planilla-tabla__acciones-col">
+                      Reporte
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -714,6 +758,42 @@ export default function AdminPlanillaPage() {
                         <td className="planilla-tabla__num">
                           <span className="planilla-neto">{formatearSoles(item.pago_neto)}</span>
                         </td>
+                        <td className="planilla-tabla__acciones-col">
+                          <div className="planilla-row-export">
+                            <button
+                              type="button"
+                              className="planilla-row-btn planilla-row-btn--excel"
+                              onClick={() =>
+                                void exportarReporte('excel', {
+                                  id: item.empleado_id,
+                                  dni: item.dni,
+                                })
+                              }
+                              disabled={exportando.excel}
+                              title={`Exportar Excel de ${item.nombres}`}
+                              aria-label={`Exportar Excel de ${item.nombres}`}
+                            >
+                              <FileSpreadsheet size={14} aria-hidden="true" />
+                              <span>XLS</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="planilla-row-btn planilla-row-btn--pdf"
+                              onClick={() =>
+                                void exportarReporte('pdf', {
+                                  id: item.empleado_id,
+                                  dni: item.dni,
+                                })
+                              }
+                              disabled={exportando.pdf}
+                              title={`Exportar PDF de ${item.nombres}`}
+                              aria-label={`Exportar PDF de ${item.nombres}`}
+                            >
+                              <FileText size={14} aria-hidden="true" />
+                              <span>PDF</span>
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -731,6 +811,7 @@ export default function AdminPlanillaPage() {
                     <td className="planilla-tabla__num">{formatearSoles(totales.bruto)}</td>
                     <td className="planilla-tabla__num">{formatearSoles(totales.descuento)}</td>
                     <td className="planilla-tabla__num">{formatearSoles(totales.neto)}</td>
+                    <td />
                   </tr>
                 </tfoot>
               </table>
