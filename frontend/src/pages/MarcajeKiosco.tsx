@@ -333,16 +333,15 @@ export default function MarcajeKiosco() {
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={12}
                 placeholder="Número de DNI"
                 value={modoActivo === 'ENTRADA' ? dniManual : ''}
                 onFocus={() => setModoActivo('ENTRADA')}
-                onChange={(e) => setDniManual(e.target.value)}
+                onChange={(e) => setDniManual(e.target.value.replace(/\D/g, '').slice(0, 8))}
               />
               <button
                 type="button"
                 className="btn-manual btn-manual-entrada"
-                disabled={procesando}
+                disabled={procesando || dniManual.length !== 8}
                 onClick={() => registrarMarcaje(dniManual, 'ENTRADA')}
               >
                 Marcar Entrada
@@ -385,16 +384,15 @@ export default function MarcajeKiosco() {
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={12}
                 placeholder="Número de DNI"
                 value={modoActivo === 'SALIDA' ? dniManual : ''}
                 onFocus={() => setModoActivo('SALIDA')}
-                onChange={(e) => setDniManual(e.target.value)}
+                onChange={(e) => setDniManual(e.target.value.replace(/\D/g, '').slice(0, 8))}
               />
               <button
                 type="button"
                 className="btn-manual btn-manual-salida"
-                disabled={procesando}
+                disabled={procesando || dniManual.length !== 8}
                 onClick={() => registrarMarcaje(dniManual, 'SALIDA')}
               >
                 Marcar Salida
