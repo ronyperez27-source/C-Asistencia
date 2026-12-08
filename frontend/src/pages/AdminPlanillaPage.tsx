@@ -295,6 +295,11 @@ export default function AdminPlanillaPage() {
     };
   }, [datosFiltrados]);
 
+  const trabajadorSeleccionado =
+    empleadoIdFiltro !== ''
+      ? datos.find((item) => item.empleado_id === empleadoIdFiltro) ?? null
+      : null;
+
   const periodo = `${MESES[mes - 1]} ${anio}`;
   const horaActualizacion = actualizadoEn?.toLocaleTimeString('es-PE', {
     hour: '2-digit',
@@ -451,8 +456,40 @@ export default function AdminPlanillaPage() {
               <span className="planilla-bloque__eyebrow">Exportar reporte</span>
               <h2 className="planilla-bloque__titulo">Descargar cierre</h2>
               <p className="planilla-bloque__desc">
-                Genera el archivo del periodo consultado en el formato que necesites.
+                {trabajadorSeleccionado ? (
+                  <>
+                    Se exportará el reporte individual de{' '}
+                    <strong>{trabajadorSeleccionado.nombres}</strong> (DNI{' '}
+                    {trabajadorSeleccionado.dni}).
+                  </>
+                ) : (
+                  'Genera el archivo del periodo consultado para todos los trabajadores visibles.'
+                )}
               </p>
+            </div>
+
+            <div className="planilla-exportar__alcance">
+              <label className="planilla-filtros__label" htmlFor="planilla-exportar-alcance">
+                Alcance del reporte
+              </label>
+              <div className="planilla-select-wrap">
+                <Users size={16} aria-hidden="true" />
+                <select
+                  id="planilla-exportar-alcance"
+                  value={empleadoIdFiltro}
+                  onChange={(evento) => {
+                    const val = evento.target.value;
+                    setEmpleadoIdFiltro(val ? Number(val) : '');
+                  }}
+                >
+                  <option value="">Todos los trabajadores</option>
+                  {datos.map((emp) => (
+                    <option key={emp.empleado_id} value={emp.empleado_id}>
+                      {emp.nombres} ({emp.dni})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="planilla-exportar__acciones">
