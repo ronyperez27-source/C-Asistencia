@@ -16,8 +16,15 @@ MEDIA_TYPE_PDF = "application/pdf"
 def simular_descuento(
     tarifa_hora: float = Query(..., ge=0, description="Tarifa por hora del trabajador"),
     minutos_tardanza: int = Query(..., ge=0, description="Minutos acumulados de tardanza"),
+    db: Session = Depends(get_db),
 ):
-    return PlanillaService.calcular_descuento_tardanza(tarifa_hora, minutos_tardanza)
+    config = PlanillaService.obtener_configuracion_descuento(db)
+    return PlanillaService.calcular_descuento_tardanza(
+        tarifa_hora,
+        minutos_tardanza,
+        tipo_descuento=config.tipo_descuento,
+        monto_por_minuto=config.monto_por_minuto,
+    )
 
 
 @router.get("/cierre-mensual", response_model=List[CierreMensualItemResponse])
